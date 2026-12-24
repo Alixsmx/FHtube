@@ -189,6 +189,8 @@
     <string name="mobile_settings_brand_font_script">手写体</string>
     <string name="mobile_settings_brand_font_casual">随意体</string>
     <string name="mobile_settings_brand_font_caps">小型大写字母</string>
+    <string name="mobile_settings_shorts_icon">YouTube 的 Shorts 图标</string>
+    <string name="mobile_settings_shorts_icon_summary">Shorts 标签使用 YouTube 的倾斜图标</string>
     <string name="mobile_settings_shorts_nav">Shorts 导航栏</string>
     <string name="mobile_settings_shorts_nav_summary">在 Short 下方保留导航栏。关闭时 Shorts 全屏显示，导航栏滑走</string>
     <string name="mobile_settings_top_bar">始终显示顶栏</string>
@@ -380,6 +382,10 @@
     <string name="mobile_settings_nav_style_meetube">FHTube</string>
     <string name="mobile_settings_nav_style_glassy">玻璃感玻璃</string>
     <string name="mobile_settings_nav_style_jelly">极简果冻</string>
+    <string name="mobile_settings_nav_style_liquid">液态玻璃</string>
+    <string name="mobile_settings_nav_liquid_warning">这是真正的液态玻璃导航栏：每一帧都会让下方的页面产生折射。它更耗电，可能让手机发热，滚动也可能没那么流畅。你可以随时换回其他样式。</string>
+    <string name="mobile_settings_nav_liquid_unsupported">这台手机的性能不足以使用液态玻璃导航栏。需要 Android 13 或更高版本、6 GB 内存和高速芯片（2.6 GHz 或以上）。</string>
+    <string name="mobile_settings_nav_liquid_use">使用液态玻璃</string>
     <string name="mobile_settings_nav_size">大小</string>
     <string name="mobile_settings_nav_spacing">与边缘的间距</string>
     <string name="mobile_settings_nav_clear">透明度</string>
@@ -683,6 +689,10 @@
     <string name="mobile_settings_bar_hidden">已隐藏。点按显示</string>
     <string name="mobile_settings_home_chips">首页标签</string>
     <string name="mobile_settings_home_chips_summary">在首页顶栏下方显示话题标签</string>
+    <string name="mobile_settings_subs_strip">订阅页频道栏</string>
+    <string name="mobile_settings_subs_strip_summary">在订阅页顶部显示频道头像栏</string>
+    <string name="mobile_settings_subs_posts">订阅页社区帖子</string>
+    <string name="mobile_settings_subs_posts_summary">在视频之间显示所订阅频道的最新帖子</string>
     <string name="mobile_settings_haptics">触感反馈</string>
     <string name="mobile_settings_haptics_summary">点按、拖动和长按时轻微震动</string>
     <string name="mobile_settings_haptics_shorts">Shorts 滑动</string>
@@ -923,4 +933,6 @@
     <string name="mobile_settings_new_ring">新视频圆环</string>
     <string name="mobile_settings_new_ring_accent">强调色</string>
     <string name="mobile_settings_new_ring_google">Google 彩虹</string>
+    <string name="mobile_settings_restore_session">恢复上次会话</string>
+    <string name="mobile_settings_restore_session_summary">重新打开 FHTube 或 FHTune 时回到上次的位置，包括上次的标签页、播放列表、搜索或暂停的视频</string>
 </resources>

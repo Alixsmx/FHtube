@@ -187,6 +187,9 @@
     <string name="meetune_downloads_paused">Приостановлено загрузок: %1$d</string>
     <string name="meetune_downloads_resumed">Возобновлено загрузок: %1$d</string>
     <string name="meetune_downloads_cancelled">Отменено загрузок: %1$d</string>
+    <string name="meetune_downloads_delete_title">Удалить загрузки (%1$d)?</string>
+    <string name="meetune_downloads_delete_body">Файлы песен будут удалены с этого телефона. Это нельзя отменить.</string>
+    <string name="meetune_downloads_deleted">Удалено загрузок: %1$d</string>
     <string name="meetune_downloads_none_coming">Ничего не скачивается</string>
     <string name="meetune_discover">FHTune Reels</string>
     <string name="meetune_discover_summary">Листайте песни, подобранные для вас</string>
@@ -548,4 +551,12 @@
     <string name="meetune_min_total">Показывать общую длину</string>
     <string name="meetune_min_no_volume">Скрыть полосу громкости</string>
     <string name="meetune_min_no_handle">Скрыть ручку плеера</string>
+    <string name="meetune_artist_none">У этой песни нет страницы исполнителя</string>
+    <string name="meetune_cache">Кэшировать</string>
+    <string name="meetune_caching">Кэширование треков: %1$d</string>
+    <string name="meetune_cache_done">Треков в кэше: %1$d из %2$d</string>
+    <string name="meetune_cache_off">Треки нельзя кэшировать, пока включено воспроизведение SABR</string>
+    <string name="meetune_delete_downloads">Удалить загрузки</string>
+    <string name="meetune_no_downloads">Ни один из этих треков не скачан</string>
+    <string name="meetune_remove_cards_ask">Удалить из библиотеки (%1$d)? Созданные вами плейлисты будут удалены навсегда.</string>
 </resources>

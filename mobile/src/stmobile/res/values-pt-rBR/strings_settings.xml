@@ -501,6 +501,10 @@
     <string name="mobile_settings_home_cast">Botão de transmitir</string>
     <string name="mobile_settings_home_chips">Chips da Início</string>
     <string name="mobile_settings_home_chips_summary">Mostrar os chips de tópicos sob a barra superior da Início</string>
+    <string name="mobile_settings_subs_strip">Canais em Inscrições</string>
+    <string name="mobile_settings_subs_strip_summary">Mostrar a fileira de fotos dos canais no topo de Inscrições</string>
+    <string name="mobile_settings_subs_posts">Posts da comunidade em Inscrições</string>
+    <string name="mobile_settings_subs_posts_summary">Mostrar os posts mais recentes dos seus canais entre os vídeos</string>
     <string name="mobile_settings_haptics">Vibração tátil</string>
     <string name="mobile_settings_haptics_summary">Uma pequena vibração nos toques, arrastos e toques longos</string>
     <string name="mobile_settings_haptics_strength">Intensidade</string>
@@ -668,6 +672,8 @@
     <string name="mobile_settings_notify_channels_master_summary">Desativado: nenhum canal notifica você. O sino de cada canal fica como você deixou</string>
     <string name="mobile_settings_notify_select_all">Selecionar tudo</string>
     <string name="mobile_settings_widget_glass">Transparência do widget</string>
+    <string name="mobile_settings_shorts_icon">Ícone dos Shorts do YouTube</string>
+    <string name="mobile_settings_shorts_icon_summary">O ícone inclinado dos Shorts, como no YouTube, na aba Shorts</string>
     <string name="mobile_settings_shorts_nav">Barra de navegação nos Shorts</string>
     <string name="mobile_settings_shorts_nav_summary">Mantém a barra de navegação abaixo do short. Desativada, os Shorts ocupam a tela inteira e a barra se esconde</string>
     <string name="mobile_settings_shake_report">Agitar para relatar um erro</string>
@@ -761,4 +767,10 @@
     <string name="mobile_settings_new_ring">Anel de vídeos novos</string>
     <string name="mobile_settings_new_ring_accent">Cor de destaque</string>
     <string name="mobile_settings_new_ring_google">Arco-íris do Google</string>
+    <string name="mobile_settings_restore_session">Restaurar última sessão</string>
+    <string name="mobile_settings_restore_session_summary">Reabre o FHTube ou o FHTune de onde você parou, incluindo a última aba, playlist, busca ou vídeo pausado</string>
+    <string name="mobile_settings_nav_style_liquid">Líquido</string>
+    <string name="mobile_settings_nav_liquid_warning">Esta barra é vidro líquido de verdade: ela distorce a página embaixo dela a cada quadro. Gasta mais bateria, pode esquentar o celular e a rolagem pode ficar menos fluida. Você pode voltar para outro estilo quando quiser.</string>
+    <string name="mobile_settings_nav_liquid_unsupported">Este celular não é potente o bastante para a barra Líquido. Ela precisa do Android 13 ou mais recente, 6 GB de memória e um processador rápido (2,6 GHz ou mais).</string>
+    <string name="mobile_settings_nav_liquid_use">Usar Líquido</string>
 </resources>

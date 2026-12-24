@@ -40,6 +40,8 @@ import java.util.concurrent.Executors;
  */
 public final class MeeTune {
     private static final ExecutorService WORKER = Executors.newFixedThreadPool(3);
+    /** Likes go out one at a time, in the order tapped: two at once could leave the first tap's as the last. */
+    private static final ExecutorService LIKES = Executors.newSingleThreadExecutor();
     /**
      * Home's side rows (Find your mood, Because you played) on their own threads: queued on WORKER
      * behind the Home load that waits for them, two of them only started once others gave up, and
@@ -71,21 +73,97 @@ public final class MeeTune {
         String videoId = path.startsWith("/watch") ? uri.getQueryParameter("v") : null;
         if (path.startsWith("/playlist") && list != null) openOnReturn("VL" + list);
         else if (path.startsWith("/browse/") || path.startsWith("/channel/")) openOnReturn(uri.getLastPathSegment());
-        context.startActivity(new Intent(context, MeeTuneActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        if (videoId != null) {
-            MusicApi.Item song = new MusicApi.Item();
-            song.kind = MusicApi.SONG;
-            song.videoId = videoId;
-            song.playlistId = list;
-            play(context, song);
-        }
+        if (videoId != null) playLink(context.getApplicationContext(), videoId, list);
+        context.startActivity(new Intent(context, MeeTuneActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); // the app itself is just opening
         return true;
+    }
+
+    /** A linked song's name is waited for this long at most, then it plays without (learn fills it in). */
+    private static final long LINK_NAME_MS = 2_000;
+    /** The song a link is opening, and since when: see {@link #openingLink}. */
+    @Nullable
+    private static String sLinkId;
+    private static long sLinkAt;
+    private static long sLinkOpenedAt;
+
+    /** Once per link: the player coming up is a linked song's, with no card or pill of its own to grow from. */
+    public static boolean takeLinkOpened() {
+        boolean opened = sLinkOpenedAt != 0 && android.os.SystemClock.elapsedRealtime() - sLinkOpenedAt < 3_000;
+        sLinkOpenedAt = 0;
+        return opened;
+    }
+
+    /**
+     * A link carries the song's id alone. YouTube's own details are often refused for it, so its name,
+     * artist and cover come from YouTube Music, asked while MeeTune's page opens: played without them
+     * the player, the media controls, History and the lyrics search had no name.
+     */
+    private static void playLink(Context app, String videoId, @Nullable String list) {
+        sLinkId = videoId;
+        sLinkAt = android.os.SystemClock.elapsedRealtime();
+        String before = sVideoId;
+        long at = sLinkAt;
+        MusicApi.Item song = new MusicApi.Item();
+        song.kind = MusicApi.SONG;
+        song.videoId = videoId;
+        song.playlistId = list;
+        boolean[] played = {false};
+        Runnable play = () -> {
+            if (played[0]) return;
+            played[0] = true;
+            // another link, or a song tapped meanwhile, wins
+            if (at == sLinkAt && java.util.Objects.equals(before, sVideoId)) {
+                // Only over a docked player: an open one just changes its song, and the pill's next tap still grows it.
+                if (com.newtube.mobile.ui.playback.MiniPlayerBridge.isActive()) {
+                    sLinkOpenedAt = android.os.SystemClock.elapsedRealtime();
+                }
+                play(app, song);
+            }
+        };
+        MAIN.postDelayed(play, LINK_NAME_MS);
+        WORKER.execute(() -> {
+            MusicApi.Item found = null;
+            try {
+                for (MusicApi.Item item : MusicApi.radio(app, videoId, list != null ? list : "RDAMVM" + videoId)) {
+                    if (videoId.equals(item.videoId)) {
+                        found = item;
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                android.util.Log.w("FHTune", "No name for the linked song: " + e);
+            }
+            MusicApi.Item named = found;
+            MAIN.post(() -> {
+                if (named != null && !played[0]) name(song, named);
+                play.run();
+            });
+        });
+    }
+
+    /** What a song opened by its id alone lacks, from YouTube Music's own entry of it. */
+    private static void name(MusicApi.Item song, MusicApi.Item found) {
+        song.title = found.title;
+        song.subtitle = found.subtitle;
+        song.artist = found.artist;
+        song.artistId = found.artistId;
+        song.album = found.album;
+        song.albumId = found.albumId;
+        if (song.art == null) song.art = found.art;
+    }
+
+    /** A linked song is on its way to the player: the mini pill waits rather than showing the last song first. */
+    static boolean openingLink() {
+        return sLinkId != null && android.os.SystemClock.elapsedRealtime() - sLinkAt < 8_000;
     }
 
     static { // a song never lands in MeeTube's (YouTube's) History, only in MeeTune's own
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnHistory = MeeTune::isMusic;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sStartOver =
-                video -> MeeTune.sApp != null && isMusic(video) && startOver(MeeTune.sApp); // issue #497
+                video -> MeeTune.sApp != null && isMusic(video) && video.pendingPosMs <= 0
+                        && !com.newtube.mobile.ui.common.LastSession.isEnabled(MeeTune.sApp)
+                        && startOver(MeeTune.sApp); // issue #497
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnVolume =
                 (context, video) -> isMusic(video) && MeeTuneBitPerfect.isActive(context) ? 1f : null; // untouched, no boost
         // Automix analyzes the next song's opening before the blend: fetch it a minute ahead, not 20 s.
@@ -223,6 +301,8 @@ public final class MeeTune {
     /** MeeTune back to MeeTube, the same way round: MeeTune blurs away, MeeTube comes back into focus. */
     static void leave(Activity meetune) {
         // a playing song plays on into MeeTube, in its pill there (MeeTubeSongPill, from MiniPlayerBridge.claim)
+        com.newtube.mobile.ui.common.LastSession.markColdStartHandled();
+        com.newtube.mobile.ui.common.LastSession.saveMode(meetune, false);
         closeMeeTubeHint(meetune); // switched back once: its hint has done its job
         blurAway(meetune, () -> {
             // Like issue #171's way back to Browse: the player MeeTune expanded sits between Browse and
@@ -545,7 +625,11 @@ public final class MeeTune {
     }
 
     static <T> void run(Activity owner, Task<T> task, Result<T> result) {
-        WORKER.execute(() -> {
+        run(WORKER, owner, task, result);
+    }
+
+    private static <T> void run(ExecutorService worker, Activity owner, Task<T> task, Result<T> result) {
+        worker.execute(() -> {
             T value = null;
             Exception error = null;
             try {
@@ -756,13 +840,17 @@ public final class MeeTune {
 
     /** From the player's session sync: a song changing or pausing is saved at once, a playing one every 10 s. */
     public static void saveResume(Context context, Video video, long positionMs, long durationMs, boolean playing) {
-        if (video == null || video.videoId == null || video.isLive) return;
+        if (video == null || video.videoId == null || video.isLive || com.liskovsoft.youtubeapi.app.Incognito.sOn) return;
         if (video.videoId.equals(sForgotten) && !playing) return; // a dismissed song's last pause, on its way out
         sForgotten = null;
         long now = android.os.SystemClock.elapsedRealtime();
-        if (video.videoId.equals(sResumeSaved) && playing && now - sResumeAt < 10_000) return;
+        long intervalMs = com.newtube.mobile.ui.common.LastSession.isEnabled(context) ? 2_000 : 10_000;
+        if (video.videoId.equals(sResumeSaved) && playing && now - sResumeAt < intervalMs) return;
         sResumeSaved = video.videoId;
         sResumeAt = now;
+        if (playing) {
+            com.newtube.mobile.ui.common.LastSession.markLastMediaSong(context);
+        }
         // At its end: the next time it starts over, not on its last second.
         long at = durationMs > 0 && positionMs > durationMs - 3_000 ? 0 : Math.max(0, positionMs);
         try {
@@ -798,7 +886,7 @@ public final class MeeTune {
     /** The saved song as a video, its cover known to {@link #art}. */
     static Video resumeVideo(org.json.JSONObject state) {
         Video video = Video.from(state.optString("v"));
-        video.title = state.optString("t");
+        video.title = state.optString("t", null);
         video.author = state.optString("a");
         String art = state.optString("art", null);
         if (art != null) ART.put(video.videoId, art);
@@ -811,7 +899,7 @@ public final class MeeTune {
         if (state == null) return;
         MusicApi.Item item = new MusicApi.Item();
         item.videoId = state.optString("v");
-        item.title = state.optString("t");
+        item.title = state.optString("t", null); // null: learn names it
         item.subtitle = state.optString("a");
         item.art = state.optString("art", null);
         play(context, item, state.optLong("pos"));
@@ -1015,6 +1103,7 @@ public final class MeeTune {
         if (video == null || video.videoId == null) return;
         sApp = activity.getApplicationContext();
         String id = video.videoId;
+        if (id.equals(sLinkId)) sLinkId = null; // the linked song is in the player
         loadAvoid(activity);
         noteSkip(activity, id);
         played(id);
@@ -1026,7 +1115,7 @@ public final class MeeTune {
         boolean fresh = id.equals(sFreshRadio); // Start radio: the song's own radio, wherever the queue was
         if (fresh) sFreshRadio = null;
         boolean refill = fresh || lastOfBatch(id) || upNext(video, true).isEmpty(); // or all that is left has played or was skipped
-        if (!fresh && knowsSong && RADIO.contains(id) && !refill) return;
+        if (!fresh && knowsSong && RADIO.contains(id) && !refill && video.title != null) return;
         String playlistId = video.playlistId;
         run(activity, () -> MusicApi.radio(activity, id, playlistId), (queue, error) -> {
             if (queue == null || queue.isEmpty()) return;
@@ -1061,6 +1150,14 @@ public final class MeeTune {
             }
             if (item.artistId == null) item.artistId = found.artistId;
             if (item.artist == null) item.artist = found.artist;
+            if (video.title != null) return;
+            // Opened by its id alone, and YouTube's own details haven't named it: the player and the media controls do now.
+            name(item, found);
+            video.title = found.title;
+            if (video.author == null) video.author = by(item);
+            com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView player = PlaybackPresenter.instance(activity).getView();
+            if (player != null && player.getVideo() == video) player.setVideo(video);
+            remember(activity, video);
         });
     }
 
@@ -1073,7 +1170,7 @@ public final class MeeTune {
         if (item.videoId.equals(sVideoId)) sVideoId = null;
         Video video = Video.from(item.videoId);
         video.title = item.title;
-        video.author = artist(item.subtitle);
+        video.author = by(item);
         PlaybackPresenter.instance(context).openVideo(video);
         MeeTuneActivity.closeUnderPlayer(); // Back from the video goes to MeeTube, not MeeTune
     }
@@ -1093,11 +1190,18 @@ public final class MeeTune {
     static Video video(MusicApi.Item item) {
         Video video = Video.from(item.videoId);
         video.title = item.title;
-        video.author = artist(item.subtitle);
+        video.author = by(item);
+        com.newtube.mobile.downloads.SongTags.know(item.videoId, item.album, item.albumArtist, item.albumArtist != null ? item.number : 0);
         video.cardImageUrl = item.art;
         video.playlistId = item.playlistId != null ? item.playlistId
                 : MeeTuneLocal.is(item.videoId) ? null : "RDAMVM" + item.videoId;
         return video;
+    }
+
+    /** Who sings it, or null: an album's track says how often it was played where others name the artist (issue #711). */
+    @Nullable
+    static String by(MusicApi.Item item) {
+        return item.artist != null ? item.artist : item.number > 0 ? null : artist(item.subtitle);
     }
 
     /** "Artist • Album • 3:21" -> "Artist". */
@@ -1136,8 +1240,10 @@ public final class MeeTune {
                     left >= 3600 ? left / 3600 + ":" + String.format(java.util.Locale.ROOT, "%02d:%02d", left / 60 % 60, left % 60)
                             : left / 60 + ":" + String.format(java.util.Locale.ROOT, "%02d", left % 60));
         }
-        item.subtitle = state == null ? download.author
-                : download.author != null ? download.author + " • " + state : state;
+        // Songs downloaded before issue #711 was fixed saved an album track's play count as the artist.
+        com.newtube.mobile.downloads.SongTags tags = com.newtube.mobile.downloads.SongTags.ready(context, download);
+        item.artist = tags != null && tags.artist() != null ? tags.artist() : download.author;
+        item.subtitle = state == null ? item.artist : item.artist != null ? item.artist + " • " + state : state;
         item.downloadPercent = coming ? percent : -1;
         item.downloadSpeed = moving
                 ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(Math.round(download.bytesPerSec)) + "/s" : null;
@@ -1169,12 +1275,11 @@ public final class MeeTune {
         MusicApi.Shelf shelf = new MusicApi.Shelf();
         for (com.newtube.mobile.downloads.DownloadItem download
                 : com.newtube.mobile.downloads.DownloadRegistry.instance(context).itemsNewestFirst()) {
-            if (!download.song) continue;
+            if (!download.song || download.cancelRequested) continue; // cancelled: it leaves when its job stops
             MusicApi.Item item = new MusicApi.Item();
             item.kind = MusicApi.SONG;
             item.videoId = download.videoId;
             item.title = download.title;
-            item.artist = download.author;
             fillDownload(context, item, download);
             item.art = download.thumbPath != null && new java.io.File(download.thumbPath).exists()
                     ? download.thumbPath : download.thumbUrl;
@@ -1216,13 +1321,14 @@ public final class MeeTune {
     public static void remember(Context context, Video video) {
         if (video == null || video.videoId == null || video.videoId.equals(sLastRemembered)) return;
         MusicApi.Item item = item(video);
+        if (item.title == null) return; // once it has a name: History kept a blank row
         remember(context, video.videoId, item.title, item.artist != null ? item.artist : artist(item.subtitle), art(video));
     }
 
     /** A song played in MeeTune (the phone's player or the car's) goes to the top of History. Main thread. */
     static void remember(Context context, String videoId, @Nullable String title, @Nullable String artist,
                          @Nullable String art) {
-        if (videoId.equals(sLastRemembered)) return;
+        if (videoId.equals(sLastRemembered) || com.liskovsoft.youtubeapi.app.Incognito.sOn) return;
         sLastRemembered = videoId;
         // Issue #340: YouTube Music's History is the account's YouTube History, so Settings' "Don't save" stops it too.
         if (!MeeTuneLocal.is(videoId) && syncingHistory(context) && com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(context).isHistorySaved()) { // as music.youtube.com does
@@ -1276,7 +1382,13 @@ public final class MeeTune {
     /** The playing song as MeeTune knows it; a radio's next song only by its video's title, artist and cover. */
     static MusicApi.Item item(Video video) {
         MusicApi.Item known = ITEMS.get(video.videoId);
-        if (known != null) return known;
+        if (known != null) {
+            if (known.title == null) { // opened by its id alone; its video has been named since
+                known.title = video.getTitle();
+                if (known.subtitle == null) known.subtitle = video.getAuthor();
+            }
+            return known;
+        }
         MusicApi.Item item = new MusicApi.Item();
         item.videoId = video.videoId;
         item.title = video.getTitle();
@@ -1292,6 +1404,12 @@ public final class MeeTune {
     /** Songs liked from the music player this run (YouTube Music's like, or signed out the phone's Liked music). */
     private static final java.util.Set<String> LIKED = new java.util.HashSet<>();
 
+    private static void notifyPillLike() {
+        MeeTuneMiniPill pill = sPill != null ? sPill.get() : null;
+        if (pill != null) pill.refreshLike();
+        com.newtube.mobile.ui.playback.MobilePlaybackService.refreshSessionNow();
+    }
+
     /** The song just opened: whether the account likes it on YouTube Music, signed out the phone's Liked music. */
     public static void checkLike(Activity a, @Nullable String videoId, Runnable changed) {
         if (videoId == null) return;
@@ -1299,6 +1417,7 @@ public final class MeeTune {
             if (liked == null) return;
             if (liked) LIKED.add(videoId); else LIKED.remove(videoId);
             changed.run();
+            notifyPillLike();
         });
     }
 
@@ -1308,6 +1427,31 @@ public final class MeeTune {
 
     public static void toggleLike(Activity a, @Nullable Video video, Runnable changed) {
         if (video != null) toggleLike(a, item(video), changed);
+    }
+
+    /** Toggles like from a background Service (e.g. QS Media player Like button) without requiring an Activity. */
+    public static void toggleLikeFromService(Context context, @Nullable Video video, Runnable changed) {
+        if (video == null || video.videoId == null) return;
+        final Context app = context.getApplicationContext();
+        final MusicApi.Item song = item(video);
+        final String videoId = song.videoId;
+        final boolean like = !LIKED.contains(videoId);
+        if (like) LIKED.add(videoId); else LIKED.remove(videoId);
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        changed.run();
+        notifyPillLike();
+        LIKES.execute(() -> {
+            try {
+                CarMusic.like(app, videoId, song.title,
+                        song.artist != null ? song.artist : artist(song.subtitle), song.art, like);
+            } catch (Throwable t) {
+                main.post(() -> {
+                    if (like) LIKED.remove(videoId); else LIKED.add(videoId);
+                    changed.run();
+                    notifyPillLike();
+                });
+            }
+        });
     }
 
     /**
@@ -1320,13 +1464,15 @@ public final class MeeTune {
         boolean like = !LIKED.contains(videoId);
         if (like) LIKED.add(videoId); else LIKED.remove(videoId);
         changed.run();
-        run(a, () -> {
+        notifyPillLike();
+        run(LIKES, a, () -> {
             CarMusic.like(a, videoId, song.title, song.artist != null ? song.artist : artist(song.subtitle), song.art, like);
             return true;
         }, (ok, error) -> {
             if (ok == null) { // back as it was
                 if (like) LIKED.remove(videoId); else LIKED.add(videoId);
                 changed.run();
+                notifyPillLike();
             }
             com.newtube.mobile.ui.common.MobileSnackbar.show(a, ok == null ? R.string.meetune_rate_failed
                     : like ? R.string.meetune_liked_done : R.string.meetune_unliked);
@@ -1437,6 +1583,13 @@ public final class MeeTune {
         prefs(context).edit().putInt("play_mode", on ? PLAY_MODES[1] : PLAY_MODES[0]).apply();
         if (on && sVideoId != null) shuffleAfter(sVideoId);
         if (on) shuffleQueue();
+        com.newtube.mobile.ui.playback.MobilePlaybackService.refreshSessionNow();
+    }
+
+    /** The lock screen's repeat: this song again, or back to Autoplay. */
+    public static void setRepeatOne(Context context, boolean on) {
+        prefs(context).edit().putInt("play_mode", on ? PLAY_MODES[2] : PLAY_MODES[0]).apply();
+        com.newtube.mobile.ui.playback.MobilePlaybackService.refreshSessionNow();
     }
 
     /** The next mode in {@link #PLAY_MODES}, saved; MeeTube's own Autoplay setting stays as it is. */
@@ -1449,6 +1602,7 @@ public final class MeeTune {
         prefs(context).edit().putInt("play_mode", next).apply();
         if (next == PLAY_MODES[1] && sVideoId != null) shuffleAfter(sVideoId);
         if (next == PLAY_MODES[1]) shuffleQueue();
+        com.newtube.mobile.ui.playback.MobilePlaybackService.refreshSessionNow();
         return next;
     }
 
@@ -1559,6 +1713,7 @@ public final class MeeTune {
         });
         com.newtube.mobile.ui.common.Glass.blur(hint, blurSource);
         float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        boolean rtl = hint.getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL;
         int[] at = new int[2];
         int[] home = new int[2];
         hint.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -1570,7 +1725,8 @@ public final class MeeTune {
                 }
                 brand.getLocationInWindow(at);
                 ((android.view.View) hint.getParent()).getLocationInWindow(home);
-                float x = at[0] - home[0] - hint.getLeft();
+                float x = at[0] - home[0] - hint.getLeft()
+                        + (rtl ? brand.getWidth() * brand.getScaleX() - hint.getWidth() : 0); // under its start
                 float y = at[1] - home[1] + brand.getHeight() * brand.getScaleY() + gap - hint.getTop();
                 if (hint.getTranslationX() != x || hint.getTranslationY() != y) {
                     hint.setTranslationX(x);
@@ -1579,7 +1735,7 @@ public final class MeeTune {
                 return true;
             }
         });
-        hint.setPivotX(0);
+        hint.setPivotX(rtl ? hint.getWidth() : 0);
         hint.setPivotY(0);
         hint.setAlpha(0f);
         hint.setScaleX(0.8f);
@@ -1803,6 +1959,15 @@ public final class MeeTune {
 
     static void setPlayerVolume(Context context, boolean on) {
         prefs(context).edit().putBoolean("player_volume", on).apply();
+    }
+
+    /** The light behind the song bar's head, one of MeeTuneSeekTail's; off until picked. */
+    public static int seekGlow(Context context) {
+        return prefs(context).getInt("seek_glow", com.newtube.mobile.ui.playback.MeeTuneSeekTail.OFF);
+    }
+
+    static void setSeekGlow(Context context, int kind) {
+        prefs(context).edit().putInt("seek_glow", kind).apply();
     }
 
     /** The player's audio quality pill under the volume (issue #402). */

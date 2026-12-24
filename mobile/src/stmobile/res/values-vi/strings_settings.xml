@@ -596,6 +596,10 @@
     <string name="mobile_settings_home_cast">Nút Truyền phát</string>
     <string name="mobile_settings_home_chips">Thẻ chủ đề Trang chủ</string>
     <string name="mobile_settings_home_chips_summary">Hiện các thẻ chủ đề bên dưới thanh trên của Trang chủ</string>
+    <string name="mobile_settings_subs_strip">Kênh trong Kênh đăng ký</string>
+    <string name="mobile_settings_subs_strip_summary">Hiện hàng ảnh kênh ở đầu trang Kênh đăng ký</string>
+    <string name="mobile_settings_subs_posts">Bài đăng cộng đồng trong Kênh đăng ký</string>
+    <string name="mobile_settings_subs_posts_summary">Hiện bài đăng mới nhất của các kênh giữa các video</string>
     <string name="mobile_settings_haptics">Rung phản hồi</string>
     <string name="mobile_settings_haptics_summary">Rung nhẹ khi chạm, kéo hoặc nhấn giữ</string>
     <string name="mobile_settings_haptics_strength">Cường độ</string>
@@ -781,6 +785,8 @@
     <string name="mobile_settings_notify_channels_master_summary">Tắt: không kênh nào gửi thông báo. Chuông của từng kênh vẫn giữ như bạn đã đặt</string>
     <string name="mobile_settings_notify_select_all">Chọn tất cả</string>
     <string name="mobile_settings_widget_glass">Độ trong suốt của tiện ích</string>
+    <string name="mobile_settings_shorts_icon">Biểu tượng Shorts của YouTube</string>
+    <string name="mobile_settings_shorts_icon_summary">Biểu tượng Shorts nghiêng như trên YouTube ở thẻ Shorts</string>
     <string name="mobile_settings_shorts_nav">Thanh điều hướng trên Shorts</string>
     <string name="mobile_settings_shorts_nav_summary">Giữ thanh điều hướng bên dưới short. Khi tắt, Shorts sẽ lấp đầy màn hình và thanh sẽ trượt ẩn đi</string>
     <string name="mobile_settings_shake_report">Lắc để báo lỗi</string>
@@ -873,4 +879,10 @@
     <string name="mobile_settings_new_ring">Vòng báo video mới</string>
     <string name="mobile_settings_new_ring_accent">Màu nhấn</string>
     <string name="mobile_settings_new_ring_google">Cầu vồng Google</string>
+    <string name="mobile_settings_restore_session">Khôi phục phiên trước</string>
+    <string name="mobile_settings_restore_session_summary">Mở lại FHTube hoặc FHTune ở nơi bạn dừng, gồm thẻ, danh sách phát, tìm kiếm hoặc video đang tạm dừng gần nhất</string>
+    <string name="mobile_settings_nav_style_liquid">Kính lỏng</string>
+    <string name="mobile_settings_nav_liquid_warning">Thanh này là kính lỏng thật: nó bẻ cong trang bên dưới ở từng khung hình. Nó tốn pin hơn, có thể làm điện thoại nóng lên và cuộn trang có thể kém mượt hơn. Bạn có thể đổi lại kiểu khác bất cứ lúc nào.</string>
+    <string name="mobile_settings_nav_liquid_unsupported">Điện thoại này không đủ mạnh cho thanh Kính lỏng. Cần Android 13 trở lên, bộ nhớ 6 GB và chip nhanh (từ 2,6 GHz).</string>
+    <string name="mobile_settings_nav_liquid_use">Dùng Kính lỏng</string>
 </resources>

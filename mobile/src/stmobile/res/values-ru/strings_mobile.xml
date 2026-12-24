@@ -551,6 +551,7 @@
     <string name="mobile_about_credit_tr">Перевод на турецкий (#569)</string>
     <string name="mobile_about_credit_zh_cn">Перевод на упрощённый китайский (#594)</string>
     <string name="mobile_about_credit_lyrics">Перенос строк текста песен по ширине экрана, исправление меню загрузки (#584, #560)</string>
+    <string name="mobile_about_credit_history">Восстановление последнего сеанса и исправления удаления из истории, лайков в FHTune, медиауведомления и ссылок на Shorts (#693, #691, #690, #688, #716)</string>
     <string name="mobile_about_credit_icons">Значки приложения Red CRT, Chrome Play, Pixel Play, Starry Night и GTA VI (#193)</string>
     <string name="mobile_about_credit_smarttube">SmartTube: плеер и серверная часть YouTube, на которых работает FHTube</string>
     <string name="mobile_about_credit_newtube">NewTube: мобильное приложение, на основе которого появился FHTube</string>
@@ -747,6 +748,10 @@
     <string name="mobile_settings_gesture_hold_speed_summary">Нажмите и удерживайте видео, чтобы ускорить его</string>
     <string name="mobile_settings_auto_fullscreen">Открывать видео на весь экран</string>
     <string name="mobile_settings_auto_fullscreen_summary">Широкое видео переходит в горизонтальный режим сразу после запуска</string>
+    <string name="mobile_settings_pull_down_action">Жест «потянуть вниз»</string>
+    <string name="mobile_settings_pull_down_upright">Вертикально на весь экран</string>
+    <string name="mobile_settings_pull_down_fullscreen">На весь экран</string>
+    <string name="mobile_settings_pull_down_fullscreen_summary">Широкие видео переходят в горизонтальный режим</string>
     <string name="mobile_cast_car">Автомобиль</string>
     <string name="mobile_cast_car_subtitle">FHTune продолжит играть в машине</string>
     <string name="mobile_cast_car_playing">Играет в машине</string>
@@ -863,4 +868,9 @@
     <string name="mobile_notifications_history_empty">Пропущенных уведомлений нет. Новые видео, о которых сообщил FHTube, хранятся здесь сутки.</string>
     <string name="mobile_notifications_history_deleted">Удалено из истории</string>
     <string name="mobile_search_no_voice">На телефоне нет приложения для голосового ввода. Установите Google или другое приложение голосового ввода, чтобы искать голосом.</string>
+    <string name="mobile_incognito">Инкогнито</string>
+    <string name="mobile_incognito_turn_on">Включить инкогнито</string>
+    <string name="mobile_incognito_turn_off">Выключить инкогнито</string>
+    <string name="mobile_incognito_sub">Просмотры и поиск не сохраняются</string>
+    <string name="mobile_incognito_summary">То, что вы смотрите, слушаете и ищете, не сохраняется ни на телефоне, ни в аккаунте, пока режим включён</string>
 </resources>

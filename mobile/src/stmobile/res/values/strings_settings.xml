@@ -259,6 +259,8 @@
     <string name="mobile_settings_brand_font_script">Handwritten</string>
     <string name="mobile_settings_brand_font_casual">Casual</string>
     <string name="mobile_settings_brand_font_caps">Small caps</string>
+    <string name="mobile_settings_shorts_icon">YouTube\'s Shorts icon</string>
+    <string name="mobile_settings_shorts_icon_summary">The slanted Shorts icon from YouTube on the Shorts tab</string>
     <string name="mobile_settings_shorts_nav">Navigation bar on Shorts</string>
     <string name="mobile_settings_shorts_nav_summary">Keep the navigation bar under the short. Off, Shorts fill the whole screen and the bar slides away</string>
     <string name="mobile_settings_top_bar">Always show the top bar</string>
@@ -463,6 +465,8 @@
     <string name="mobile_settings_thread_lines_summary">Lines join each reply to the comment it answers, so you can see who is talking to whom</string>
     <string name="mobile_settings_message_pills">Pop-up messages</string>
     <string name="mobile_settings_message_pills_summary">The short message at the bottom after you like, save or download something. Off hides them everywhere</string>
+    <string name="mobile_settings_restore_session">Restore last session</string>
+    <string name="mobile_settings_restore_session_summary">Reopen FHTube or FHTune where you left off, including your last tab, playlist, search, or paused video</string>
     <string name="mobile_settings_high_refresh">High performance mode</string>
     <string name="mobile_settings_high_refresh_summary">Keeps the app at %1$d Hz for the smoothest motion. Uses more battery; Android may lower it when the phone is hot or the battery saver is on</string>
     <!-- MEETUBE(nav lens, issue #46) -->
@@ -472,6 +476,10 @@
     <string name="mobile_settings_nav_style_meetube">FHTube</string>
     <string name="mobile_settings_nav_style_glassy">Glassy glass</string>
     <string name="mobile_settings_nav_style_jelly">Minimal jelly</string>
+    <string name="mobile_settings_nav_style_liquid">Liquid</string>
+    <string name="mobile_settings_nav_liquid_warning">This bar is real liquid glass: it bends the page under it on every frame. It uses more battery, can warm the phone up, and scrolling may be less smooth. You can switch back to another style at any time.</string>
+    <string name="mobile_settings_nav_liquid_unsupported">This phone isn\'t powerful enough for the Liquid bar. It needs Android 13 or newer, 6 GB of memory and a fast chip (2.6 GHz or more).</string>
+    <string name="mobile_settings_nav_liquid_use">Use Liquid</string>
     <string name="mobile_settings_nav_size">Size</string>
     <string name="mobile_settings_nav_spacing">Spacing from the edges</string>
     <string name="mobile_settings_nav_clear">Transparency</string>
@@ -530,6 +538,8 @@
     <string name="mobile_settings_auto_pip_summary">Leaving the app with a video playing shrinks it into a small window</string>
     <string name="mobile_settings_shorts_edge">Edge to edge</string>
     <string name="mobile_settings_shorts_edge_summary">A tall short fills the whole screen, under the status bar too, its sides cropped as needed</string>
+    <string name="mobile_settings_shorts_count_up">Counting numbers</string>
+    <string name="mobile_settings_shorts_count_up_summary">Likes, comments and views count up from zero on each short. Off, they blur in instead</string>
     <string name="mobile_settings_shorts_pip">Picture-in-picture</string>
     <string name="mobile_settings_shorts_pip_summary">Leaving the app with a short playing shrinks it into a small window</string>
     <string name="mobile_settings_shorts_background">Background play</string>
@@ -803,6 +813,10 @@
     <string name="mobile_settings_bar_hidden">Hidden. Tap to show it</string>
     <string name="mobile_settings_home_chips">Home chips</string>
     <string name="mobile_settings_home_chips_summary">Show the topic chips under the top bar of Home</string>
+    <string name="mobile_settings_subs_strip">Channels on Subscriptions</string>
+    <string name="mobile_settings_subs_strip_summary">Show the row of channel pictures on top of Subscriptions</string>
+    <string name="mobile_settings_subs_posts">Community posts on Subscriptions</string>
+    <string name="mobile_settings_subs_posts_summary">Show your channels\' latest posts between the videos</string>
     <string name="mobile_settings_haptics">Haptics</string>
     <string name="mobile_settings_haptics_summary">A small vibration on taps, drags and long presses</string>
     <string name="mobile_settings_haptics_shorts">Shorts swipe</string>
