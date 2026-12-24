@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FHTUBE: dane właściciela. Puste pole = przycisk jest ukryty. Wpisz adres i zbuduj aplikację, a przycisk się pojawi. -->
+<resources>
+    <string name="mobile_about_dev_name" translatable="false">FHTube</string>
+    <!-- podpis pod nazwą i adres, który otwiera, np. discord.gg/... i https://discord.gg/... -->
+    <string name="mobile_about_dev_handle" translatable="false">discord.gg/vkRAj2PfSE</string>
+    <string name="mobile_about_dev_url" translatable="false">https://discord.gg/vkRAj2PfSE</string>
+    <!-- repozytorium: przycisk "Gwiazdka" i wiersz "Kod źródłowy" -->
+    <string name="mobile_about_repo_url" translatable="false">https://github.com/Alixsmx/FHtube</string>
+    <!-- strona wysyłana przyciskiem "Udostępnij" -->
+    <string name="mobile_about_site_url" translatable="false">https://github.com/Alixsmx/FHtube/releases/latest</string>
+    <!-- zgłoszenia błędów: https://github.com/<konto>/<repo>/issues/new -->
+    <string name="mobile_report_url" translatable="false">https://github.com/Alixsmx/FHtube/issues/new</string>
+</resources>

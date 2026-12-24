@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- FHTUBE: the newest release's own manifest, made by tools/wydanie.py. -->
+    <string-array name="update_urls">
+        <item>https://github.com/Alixsmx/FHtube/releases/latest/download/fhtube.json</item>
+    </string-array>
+</resources>

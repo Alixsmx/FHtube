@@ -1,0 +1,50 @@
+# Każda zmiana na main: jeśli wersja z mobile/build.gradle nie ma jeszcze wydania, buduje je i publikuje.
+name: Wydanie
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Czy jest co wydać
+        id: v
+        run: |
+          V=$(sed -n 's/.*Beta" : "\([0-9.]*\)"$/\1/p' mobile/build.gradle)
+          [ -n "$V" ] || { echo "::error::brak wersji w mobile/build.gradle"; exit 1; }
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::v$V już wydana"
+          elif [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then echo "::warning::Brak sekretów KEYSTORE_BASE64 i KEYSTORE_PASSWORD"
+          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-java@v5
+        if: steps.v.outputs.go
+        with: { java-version: '21', distribution: temurin, cache: gradle }
+
+      - name: Budowanie
+        if: steps.v.outputs.go
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fhtube.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=fhtube\nkeyPassword=%s\n' "$RUNNER_TEMP/fhtube.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
+          chmod +x gradlew
+          ./gradlew :mobile:assembleStmobileRelease
+          mkdir -p dist && cp mobile/build/outputs/renamed_apks/stmobileRelease/*.apk dist/
+          python3 tools/wydanie.py "${{ steps.v.outputs.v }}" dist
+
+      - name: Publikacja
+        if: steps.v.outputs.go
+        run: gh release create --latest "v${{ steps.v.outputs.v }}" dist/* --title "FHTube ${{ steps.v.outputs.v }}" --notes-file opis.md

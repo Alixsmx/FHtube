@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FHTUBE: the FH logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="104dp"
+    android:height="104dp"
+    android:viewportWidth="104"
+    android:viewportHeight="104">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M52,2a50,50 0,1 1,0 100a50,50 0,1 1,0 -100z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M66.54,33.49L39.26,33.49Q36.40,33.70 35.13,36.78L19.00,73.48L29.61,69.14L34.92,57.15L44.05,56.72L48.82,49.40L38.21,49.40L41.92,41.44L61.45,41.12z M85.00,30.52L75.55,33.70L68.76,48.98L60.81,49.09L63.14,43.56L53.28,48.34L43.83,67.97L52.11,67.54L57.30,56.40L65.79,56.30L61.02,67.12L69.29,66.59z" />
+</vector>
