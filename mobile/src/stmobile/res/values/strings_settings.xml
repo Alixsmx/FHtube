@@ -124,9 +124,9 @@
     <string name="mobile_settings_storage_summary">Phone space and the cache</string>
     <!-- MEETUBE(issue #93) -->
     <string name="mobile_settings_battery">Battery Saver</string>
-    <string name="mobile_settings_battery_manual">Battery saving mode</string>
-    <string name="mobile_settings_battery_manual_summary">Effects off now, whether the phone\'s Battery Saver is on or not</string>
-    <string name="mobile_settings_battery_manual_on">Battery saving mode on</string>
+    <string name="mobile_settings_battery_manual">Lite mode</string>
+    <string name="mobile_settings_battery_manual_summary">For slower phones and longer battery: no animations, blur, glow around videos or autoplay previews</string>
+    <string name="mobile_settings_battery_manual_on">Lite mode on</string>
     <string name="mobile_settings_battery_when">When Battery Saver is on</string>
     <string name="mobile_settings_battery_light">Turn off effects</string>
     <string name="mobile_settings_battery_light_desc">No animations, and plain glass instead of the frosted blur</string>
@@ -446,6 +446,8 @@
     <string name="mobile_settings_chip_style_segment_desc">Home topic chips and the search filters sit in one glass bar; press the pick and drag it like a lens</string>
     <string name="mobile_settings_chip_style_pills">Chips</string>
     <string name="mobile_settings_chip_style_pills_desc">A separate glass pill for each chip</string>
+    <string name="mobile_settings_chips_spread">Equally spaced chips</string>
+    <string name="mobile_settings_chips_spread_summary">Subscriptions, search, notifications, Up next and channel tabs spread across the whole width when they fit</string>
     <string name="mobile_settings_player_buttons_look">Player button style</string>
     <string name="mobile_settings_player_pills_look">Speed, quality and audio buttons</string>
     <string name="mobile_settings_player_pills_text">Text</string>
@@ -478,7 +480,8 @@
     <string name="mobile_settings_nav_style_jelly">Minimal jelly</string>
     <string name="mobile_settings_nav_style_liquid">Liquid</string>
     <string name="mobile_settings_nav_liquid_warning">This bar is real liquid glass: it bends the page under it on every frame. It uses more battery, can warm the phone up, and scrolling may be less smooth. You can switch back to another style at any time.</string>
-    <string name="mobile_settings_nav_liquid_unsupported">This phone isn\'t powerful enough for the Liquid bar. It needs Android 13 or newer, 6 GB of memory and a fast chip (2.6 GHz or more).</string>
+    <string name="mobile_settings_nav_liquid_weak">This phone is slower than the Liquid bar is made for (6 GB of memory and a 2.6 GHz chip), so FHTube may stutter with it.</string>
+    <string name="mobile_settings_nav_liquid_old_android">The bending glass needs Android 13 or newer. On this phone the Liquid bar looks like Glassy glass instead.</string>
     <string name="mobile_settings_nav_liquid_use">Use Liquid</string>
     <string name="mobile_settings_nav_size">Size</string>
     <string name="mobile_settings_nav_spacing">Spacing from the edges</string>
@@ -794,6 +797,8 @@
     <string name="mobile_settings_progress_glow_summary">A soft light at the end of the seek bar and of the watched line on videos</string>
     <string name="mobile_settings_search_glow">Search glow</string>
     <string name="mobile_settings_search_glow_summary">The screen\'s edges light up in Siri\'s colours when Search opens</string>
+    <string name="mobile_settings_search_glow_keep">Keep search glow on</string>
+    <string name="mobile_settings_search_glow_keep_summary">The search glow stays until the results are in, instead of fading right away</string>
     <string name="mobile_settings_typing_glow">Typing glow</string>
     <string name="mobile_settings_typing_glow_summary">Your search glows in Siri\'s colours while you type</string>
     <string name="mobile_settings_short_ends">When a short ends</string>
@@ -914,7 +919,11 @@
     <string name="mobile_settings_coffee_elsewhere_emoji">🌍</string>
     <string name="mobile_settings_coffee_elsewhere">Elsewhere</string>
     <string name="mobile_settings_coffee_elsewhere_summary">Buy Me a Coffee · $</string>
+    <string name="mobile_settings_coffee_russia_emoji" translatable="false">🇷🇺</string>
+    <string name="mobile_settings_coffee_russia">Russia</string>
+    <string name="mobile_settings_coffee_russia_summary">For supporters in Russia · Boosty</string>
     <string name="mobile_settings_coffee_upi_label">UPI ID</string>
+    <string name="mobile_settings_coffee_upi_id" translatable="false">yashwynth@slc</string>
     <string name="mobile_settings_coffee_copy">Copy</string>
     <string name="mobile_settings_coffee_copied">UPI ID copied</string>
     <string name="mobile_settings_coffee_qr">UPI QR code</string>
@@ -1103,4 +1112,19 @@
     <string name="mobile_settings_new_ring">New video ring</string>
     <string name="mobile_settings_new_ring_accent">Accent colour</string>
     <string name="mobile_settings_new_ring_google">Google rainbow</string>
+
+    <!-- issue #740 -->
+    <string name="mobile_settings_renderer">Video renderer</string>
+    <string name="mobile_settings_renderer_auto_desc">The best pick for each video: SurfaceView for HDR and high frame rates, TextureView for the rest</string>
+    <string name="mobile_settings_renderer_texture_desc">Always TextureView. Smoothest with the player\'s animations and glass; HDR videos lose their HDR look</string>
+    <string name="mobile_settings_renderer_surface_desc">Always SurfaceView. Lighter on the phone and keeps HDR; Shorts and the mini player still use TextureView</string>
+    <string name="mobile_settings_solid">Disable transparency</string>
+    <string name="mobile_settings_solid_summary">Bars, buttons, menus and sheets in solid colours, nothing showing through. Works with OG Mode or without it</string>
+
+    <!-- issue #757 -->
+    <string name="mobile_settings_links">Open YouTube links in FHTube</string>
+    <string name="mobile_settings_links_on">On. YouTube links from other apps open here</string>
+    <string name="mobile_settings_links_some">On for %1$d of %2$d addresses. Tap to add the rest</string>
+    <string name="mobile_settings_links_off">Off. Tap, then add every address. If the YouTube app still opens them, turn off its supported links too</string>
+    <string name="mobile_settings_links_choose">Choose in Android settings whether YouTube links from other apps open here</string>
 </resources>

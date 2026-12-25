@@ -238,6 +238,7 @@ public class MobileMainApplication extends MainApplication {
         LaunchMilestones.install(this);
         com.newtube.mobile.ui.common.UsageStats.install(this); // MEETUBE(stats): time spent, for the greeting
         com.newtube.mobile.ui.common.BatterySaver.install(this); // MEETUBE(issue #93)
+        com.newtube.mobile.ui.common.Glass.loadSolid(this); // MEETUBE(issue #740)
         com.newtube.mobile.ui.common.FocusTimer.install(this); // MEETUBE(focus): the greeting's Focus pill
 
         // Counts our started screens from the first one on, so a PiP the user opened from the
@@ -281,7 +282,12 @@ public class MobileMainApplication extends MainApplication {
         // dark-only app (so nothing changes colour on update). "Upgrading" is read off this
         // migrations file BEFORE the one-shot migrations below write to it: every version since
         // 2026-07 leaves an entry on its first launch (ThemeMode.isExistingInstall).
-        ThemeMode.init(this, ThemeMode.isExistingInstall(this, migrations));
+        boolean existingInstall = ThemeMode.isExistingInstall(this, migrations);
+        ThemeMode.init(this, existingInstall);
+        // The marker outlives a restore, which drops the migrations file: no second setup after one.
+        if (!existingInstall && com.newtube.mobile.ui.settings.MobileSetupActivity.markOffered(this)) {
+            com.newtube.mobile.ui.settings.MobileSetupActivity.setDue(this, true); // MEETUBE(setup)
+        }
         com.newtube.mobile.ui.common.AppFont.applyTo(this, getTheme()); // MEETUBE(font): views built on the app context
         com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.MainUISettingsPresenter.setPhoneTopRows(
                 (context, presenter) -> {
@@ -771,10 +777,12 @@ public class MobileMainApplication extends MainApplication {
                 com.newtube.mobile.ui.settings.PlayerPages.youTubeChannelTabs(this));
         com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHome(
                 com.newtube.mobile.ui.settings.PlayerPages.webHome(this));
+        com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setAvatarSink((id, name, url) ->
+                com.newtube.mobile.ui.common.ChannelAvatars.put(this, id, name, url.replaceFirst("=s\\d+-", "=s176-")));
         // Issue #656: Home goes on from where the last open left it, not YouTube's same first page.
         android.content.SharedPreferences home = getSharedPreferences(HOME_PREFS, MODE_PRIVATE);
         if (System.currentTimeMillis() - home.getLong("at", 0) < HOME_RESUME_MS) {
-            com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("next", null));
+            com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.setWebHomeResume(home.getString("page", null));
         }
         com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter.setHomeFeedOff(!com.newtube.mobile.ui.settings.AppPages.homeFeed(this)); // issue #545
 
@@ -1047,7 +1055,8 @@ public class MobileMainApplication extends MainApplication {
         FeedCache.init(this);
         // MEETUBE: music.youtube.com links (opened or shared) go to MeeTune.
         com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter.sMusicLink =
-                com.newtube.mobile.ui.meetune.MeeTune::openLink;
+                (context, intent) -> com.newtube.mobile.ui.party.Party.openLink(context, intent) // MEETUBE(party)
+                        || com.newtube.mobile.ui.meetune.MeeTune.openLink(context, intent);
         MediaServiceManager.instance().addAccountListener(account -> {
             FeedCache.clear();
             getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit().clear().apply(); // issue #678: the old account's Home page
@@ -1200,7 +1209,7 @@ public class MobileMainApplication extends MainApplication {
         String homeNext = com.liskovsoft.youtubeapi.browse.v2.BrowseServiceGates.getWebHomeNext();
         if (level == TRIM_MEMORY_UI_HIDDEN && homeNext != null) { // issue #656: the next open goes on from here
             getSharedPreferences(HOME_PREFS, MODE_PRIVATE).edit()
-                    .putString("next", homeNext).putLong("at", System.currentTimeMillis()).apply();
+                    .remove("next").putString("page", homeNext).putLong("at", System.currentTimeMillis()).apply();
         }
 
         if (level >= TRIM_MEMORY_RUNNING_LOW) {

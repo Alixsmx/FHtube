@@ -351,7 +351,7 @@
     <string name="meetune_stream_normal_summary">About 128 kbps, uses less data</string>
     <string name="meetune_stream_low">Low</string>
     <string name="meetune_stream_low_summary">About 70 kbps, for slow or limited data</string>
-    <string name="meetune_download_high_summary">AAC 128 kbps, the best sound a song download has</string>
+    <string name="meetune_download_high_summary">The same sound as streaming: Opus up to 160 kbps, or AAC 256 with Premium</string>
     <string name="meetune_download_low_summary">AAC 48 kbps, about a third of the size</string>
     <plurals name="meetune_download_count">
         <item quantity="one">%1$d song on this phone</item>
@@ -587,4 +587,6 @@
     <string name="meetune_delete_downloads">Delete downloads</string>
     <string name="meetune_no_downloads">None of these songs are downloaded</string>
     <string name="meetune_remove_cards_ask">Remove %1$d from your library? Playlists you made are deleted for good.</string>
+    <string name="meetune_swipe_anywhere">Swipe down anywhere to minimize</string>
+    <string name="meetune_swipe_anywhere_summary">A swipe down from any part of the player minimizes it. Off, only one that starts at the top does</string>
 </resources>

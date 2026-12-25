@@ -78,9 +78,9 @@
     <string name="mobile_settings_storage">Depolama</string>
     <string name="mobile_settings_storage_summary">Telefonun depolama alanı ve önbellek</string>
     <string name="mobile_settings_battery">Pil tasarrufu</string>
-    <string name="mobile_settings_battery_manual">Pil tasarrufu modu</string>
-    <string name="mobile_settings_battery_manual_summary">Telefonun pil tasarrufu ayarından bağımsız olarak efektleri hemen kapatır</string>
-    <string name="mobile_settings_battery_manual_on">Pil tasarrufu modu açık</string>
+    <string name="mobile_settings_battery_manual">Lite modu</string>
+    <string name="mobile_settings_battery_manual_summary">Yavaş telefonlar ve daha uzun pil için: animasyon, bulanıklık, video çevresinde parlama ve otomatik önizleme yok</string>
+    <string name="mobile_settings_battery_manual_on">Lite modu açık</string>
     <string name="mobile_settings_battery_when">Pil tasarrufu açıkken</string>
     <string name="mobile_settings_battery_light">Efektleri kapat</string>
     <string name="mobile_settings_battery_light_desc">Animasyonlar kapatılır, buzlu cam yerine düz cam kullanılır</string>
@@ -567,6 +567,8 @@
     <string name="mobile_settings_progress_glow_summary">İlerleme çubuğunun ve videolardaki izleme çizgisinin ucunda hafif bir ışık görünür</string>
     <string name="mobile_settings_search_glow">Aramada parıltı</string>
     <string name="mobile_settings_search_glow_summary">Arama açıldığında ekranın kenarları Siri renkleriyle aydınlanır</string>
+    <string name="mobile_settings_search_glow_keep">Arama parıltısını açık tut</string>
+    <string name="mobile_settings_search_glow_keep_summary">Arama parıltısı hemen sönmek yerine sonuçlar gelene kadar kalır</string>
     <string name="mobile_settings_typing_glow">Yazarken parıltı</string>
     <string name="mobile_settings_typing_glow_summary">Yazdığınız sırada arama metni Siri renkleriyle parlar</string>
     <string name="mobile_settings_short_ends">Shorts videosu bittiğinde</string>
@@ -671,6 +673,8 @@
     <string name="mobile_settings_coffee_elsewhere_emoji">🌍</string>
     <string name="mobile_settings_coffee_elsewhere">Başka bir ülke</string>
     <string name="mobile_settings_coffee_elsewhere_summary">Buy Me a Coffee · $</string>
+    <string name="mobile_settings_coffee_russia">Rusya</string>
+    <string name="mobile_settings_coffee_russia_summary">Rusya’daki destekçiler için · Boosty</string>
     <string name="mobile_settings_coffee_upi_label">UPI kimliği</string>
     <string name="mobile_settings_coffee_copy">Kopyala</string>
     <string name="mobile_settings_coffee_copied">UPI kimliği kopyalandı</string>
@@ -961,7 +965,8 @@
     <string name="mobile_settings_nav_style_jelly">Sade jöle</string>
     <string name="mobile_settings_nav_style_liquid">Sıvı cam</string>
     <string name="mobile_settings_nav_liquid_warning">Bu çubuk gerçek sıvı camdır: altındaki sayfayı her karede büker. Daha fazla pil harcar, telefonu ısıtabilir ve kaydırma daha az akıcı olabilir. İstediğiniz zaman başka bir stile dönebilirsiniz.</string>
-    <string name="mobile_settings_nav_liquid_unsupported">Bu telefon Sıvı cam çubuğu için yeterince güçlü değil. Android 13 veya üstü, 6 GB bellek ve hızlı bir işlemci (2,6 GHz veya üzeri) gerekir.</string>
+    <string name="mobile_settings_nav_liquid_weak">Bu telefon, Sıvı cam çubuğunun istediğinden daha yavaş (6 GB bellek ve 2,6 GHz işlemci), bu yüzden FHTube takılabilir.</string>
+    <string name="mobile_settings_nav_liquid_old_android">Sayfayı büken cam için Android 13 veya üstü gerekir. Bu telefonda çubuk Parlak cam gibi görünür.</string>
     <string name="mobile_settings_nav_liquid_use">Sıvı camı kullan</string>
     <string name="mobile_settings_nav_size">Boyut</string>
     <string name="mobile_settings_nav_spacing">Kenarlardan uzaklık</string>
@@ -1070,4 +1075,19 @@
     <string name="mobile_settings_music_videos">Müzik videoları</string>
     <string name="mobile_settings_music_videos_on_summary">Kapalıyken müzik videoları Ana Sayfada ve arama sonuçlarında görünmez. Müzik filtresi de gizlenir</string>
     <string name="mobile_settings_shorts_on_summary">Kapalıyken Shorts sekmesi, Ana Sayfadaki Shorts bölümü, Shorts filtreleri ve kanalların Shorts sekmesi gizlenir. Listelerde de Shorts videosu görünmez</string>
+
+    <!-- issue #740 -->
+    <string name="mobile_settings_renderer">Video işleyici</string>
+    <string name="mobile_settings_renderer_auto_desc">Her video için en uygunu: HDR ve yüksek kare hızında SurfaceView, diğerlerinde TextureView</string>
+    <string name="mobile_settings_renderer_texture_desc">Her zaman TextureView. Oynatıcının animasyonları ve cam görünümüyle en akıcı seçenek; HDR videolar HDR görünümünü kaybeder</string>
+    <string name="mobile_settings_renderer_surface_desc">Her zaman SurfaceView. Telefonu daha az yorar ve HDR’yi korur; Shorts ve mini oynatıcı yine TextureView kullanır</string>
+    <string name="mobile_settings_solid">Saydamlığı kapat</string>
+    <string name="mobile_settings_solid_summary">Çubuklar, düğmeler, menüler ve paneller düz renkte olur, arkası görünmez. Orijinal mod açıkken de kapalıyken de çalışır</string>
+
+    <!-- issue #757 -->
+    <string name="mobile_settings_links">YouTube bağlantılarını FHTube\'da aç</string>
+    <string name="mobile_settings_links_on">Açık. Diğer uygulamalardaki YouTube bağlantıları burada açılır</string>
+    <string name="mobile_settings_links_some">%2$d adresten %1$d tanesi açık. Kalanları eklemek için dokunun</string>
+    <string name="mobile_settings_links_off">Kapalı. Dokunun ve tüm adresleri ekleyin. Bağlantıları hâlâ YouTube uygulaması açıyorsa onun desteklenen bağlantılarını da kapatın</string>
+    <string name="mobile_settings_links_choose">Diğer uygulamalardaki YouTube bağlantılarının burada açılıp açılmayacağını Android ayarlarından seçin</string>
 </resources>

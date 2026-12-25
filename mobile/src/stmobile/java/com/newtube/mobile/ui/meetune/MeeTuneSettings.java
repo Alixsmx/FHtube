@@ -185,6 +185,8 @@ final class MeeTuneSettings {
 
         header(R.string.mobile_settings_group_other);
         card = card();
+        if (com.newtube.mobile.ui.party.Party.READY) row(card, R.drawable.ic_about_groups, getString(R.string.party_title), null, null, true,
+                v -> com.newtube.mobile.ui.party.PartySheet.show(mActivity));
         section(card, R.drawable.ic_mobile_car, CAR);
         section(card, R.drawable.ic_meetune_addon, ADD_ONS);
 
@@ -419,7 +421,7 @@ final class MeeTuneSettings {
                     });
             card.addView(divider());
         }
-        // Songs download as sound only: the two AAC qualities YouTube has for a song.
+        // Songs download as sound only: the track streaming plays, or YouTube's smallest.
         int[] values = {com.newtube.mobile.downloads.AutoDownload.AUDIO, com.newtube.mobile.downloads.DownloadPicker.AUDIO_LOW};
         String[] qualityLabels = {getString(R.string.meetune_stream_high), getString(R.string.meetune_stream_low)};
         String[] qualityNotes = {getString(R.string.meetune_download_high_summary), getString(R.string.meetune_download_low_summary)};
@@ -1072,6 +1074,10 @@ final class MeeTuneSettings {
                 v -> MeeTune.setPlayerComments(mActivity, !MeeTune.playerComments(mActivity))),
                 () -> MeeTune.playerComments(mActivity));
         seekThumb(card);
+        card = card();
+        pictured(Tiles.MT_SWIPE_DOWN, row(card, 0, getString(R.string.meetune_swipe_anywhere), getString(R.string.meetune_swipe_anywhere_summary),
+                MeeTune.swipeAnywhere(mActivity), false, v -> MeeTune.setSwipeAnywhere(mActivity, !MeeTune.swipeAnywhere(mActivity))),
+                () -> MeeTune.swipeAnywhere(mActivity));
         // The bottom row's buttons, a switch each; the picture lights the one it is.
         header(R.string.meetune_cust_player_buttons);
         card = card();
@@ -1185,6 +1191,11 @@ final class MeeTuneSettings {
                 v -> com.newtube.mobile.ui.search.SiriGlow.setEnabled(mActivity,
                         !com.newtube.mobile.ui.search.SiriGlow.enabled(mActivity))),
                 () -> com.newtube.mobile.ui.search.SiriGlow.enabled(mActivity));
+        pictured(Tiles.SEARCH_GLOW, row(card, 0, getString(R.string.mobile_settings_search_glow_keep), getString(R.string.mobile_settings_search_glow_keep_summary),
+                com.newtube.mobile.ui.search.SiriGlow.keeps(mActivity), false,
+                v -> com.newtube.mobile.ui.search.SiriGlow.setKeeps(mActivity,
+                        !com.newtube.mobile.ui.search.SiriGlow.keeps(mActivity))),
+                () -> com.newtube.mobile.ui.search.SiriGlow.keeps(mActivity));
         pictured(Tiles.TYPING_GLOW, row(card, 0, getString(R.string.mobile_settings_typing_glow), getString(R.string.mobile_settings_typing_glow_summary),
                 com.newtube.mobile.ui.search.GlowEditText.enabled(mActivity), false,
                 v -> com.newtube.mobile.ui.search.GlowEditText.setEnabled(mActivity,

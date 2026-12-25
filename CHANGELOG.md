@@ -1,5 +1,15 @@
 # Zmiany w FHTube
 
+## 1.3.0
+
+- **Konfiguracja na start:** aplikacja sprawdza telefon, dobiera efekty, a Ty wybierasz wygląd i odtwarzacz (potem: Ustawienia > Ogólne)
+- **Twój odtwarzacz muzyki:** trzy poziomy, od samego minimum po wszystko naraz
+- **Teksty na Twój sposób:** wybierz źródło, przetłumacz albo zapisz je alfabetem łacińskim
+- **Lepsza jakość pobranych piosenek:** zapisują się w Opus, tak samo jak przy słuchaniu online
+- **Płynniej na słabszych telefonach:** tryb Lite oraz wyłączniki rozmycia i przezroczystości
+- **Linki YouTube w FHTube:** w Ustawienia > Ogólne ustawisz, by otwierały się od razu tutaj
+- **Poprawki:** zapisane miksy działają, strona główna się nie zawiesza, a brakujące zdjęcia kanałów się wczytują
+
 ## 1.2.0
 
 - **Incognito w całej aplikacji:** to, co oglądasz i wyszukujesz, nie zapisuje się, dopóki go nie wyłączysz

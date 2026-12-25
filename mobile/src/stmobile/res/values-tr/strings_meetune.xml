@@ -376,7 +376,7 @@
     <string name="meetune_stream_normal_summary">Yaklaşık 128 kbps, daha az veri kullanır</string>
     <string name="meetune_stream_low">Düşük</string>
     <string name="meetune_stream_low_summary">Yaklaşık 70 kbps, yavaş veya sınırlı veri için</string>
-    <string name="meetune_download_high_summary">AAC 128 kbps, bir şarkı indirmesinin sahip olduğu en iyi ses</string>
+    <string name="meetune_download_high_summary">Çevrimiçi dinlemeyle aynı ses: 160 kbps\'ye kadar Opus veya Premium ile AAC 256</string>
     <string name="meetune_download_low_summary">AAC 48 kbps, boyutun yaklaşık üçte biri</string>
     <plurals name="meetune_download_count">
         <item quantity="one">Bu telefonda %1$d şarkı</item>
@@ -579,4 +579,6 @@
     <string name="meetune_delete_downloads">İndirilenleri sil</string>
     <string name="meetune_no_downloads">Bu şarkıların hiçbiri indirilmemiş</string>
     <string name="meetune_remove_cards_ask">Kitaplığınızdan %1$d öğe kaldırılsın mı? Oluşturduğunuz çalma listeleri kalıcı olarak silinir.</string>
+    <string name="meetune_swipe_anywhere">Küçültmek için her yerden aşağı kaydır</string>
+    <string name="meetune_swipe_anywhere_summary">Oynatıcının herhangi bir yerinden aşağı kaydırmak onu küçültür. Kapalıyken yalnızca üstten başlayan kaydırma küçültür</string>
 </resources>

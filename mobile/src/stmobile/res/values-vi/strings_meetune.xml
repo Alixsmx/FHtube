@@ -216,7 +216,7 @@
     <string name="meetune_stream_normal_summary">Khoảng 128 kbps, tốn ít dữ liệu hơn</string>
     <string name="meetune_stream_low">Thấp</string>
     <string name="meetune_stream_low_summary">Khoảng 70 kbps, dành cho mạng chậm hoặc tiết kiệm dữ liệu</string>
-    <string name="meetune_download_high_summary">AAC 128 kbps, chất lượng âm thanh tốt nhất khi tải bài hát</string>
+    <string name="meetune_download_high_summary">Âm thanh như khi nghe trực tuyến: Opus tới 160 kbps, hoặc AAC 256 với Premium</string>
     <string name="meetune_download_low_summary">AAC 48 kbps, dung lượng chỉ khoảng một phần ba</string>
     <plurals name="meetune_download_count">
         <item quantity="one">%1$d bài hát trên điện thoại này</item>
@@ -436,4 +436,6 @@
     <string name="meetune_delete_downloads">Xóa bản tải xuống</string>
     <string name="meetune_no_downloads">Chưa tải xuống bài hát nào trong số này</string>
     <string name="meetune_remove_cards_ask">Xóa %1$d mục khỏi thư viện? Danh sách phát do bạn tạo sẽ bị xóa vĩnh viễn.</string>
+    <string name="meetune_swipe_anywhere">Vuốt xuống ở bất kỳ đâu để thu nhỏ</string>
+    <string name="meetune_swipe_anywhere_summary">Vuốt xuống từ bất kỳ phần nào của trình phát để thu nhỏ. Khi tắt, chỉ vuốt từ phía trên mới thu nhỏ</string>
 </resources>

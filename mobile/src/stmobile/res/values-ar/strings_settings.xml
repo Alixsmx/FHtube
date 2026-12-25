@@ -413,6 +413,8 @@
     <string name="mobile_settings_progress_glow_summary">ضوء خفيف عند نهاية شريط التقدّم والخطّ الذي يبيّن ما شاهدته من الفيديوهات</string>
     <string name="mobile_settings_search_glow">توهّج البحث</string>
     <string name="mobile_settings_search_glow_summary">تضيء حواف الشاشة بألوان Siri عند فتح البحث</string>
+    <string name="mobile_settings_search_glow_keep">إبقاء توهّج البحث</string>
+    <string name="mobile_settings_search_glow_keep_summary">يبقى توهّج البحث حتى تظهر النتائج بدلًا من أن يتلاشى فورًا</string>
     <string name="mobile_settings_typing_glow">توهّج الكتابة</string>
     <string name="mobile_settings_typing_glow_summary">تتوهّج عبارة البحث بألوان Siri أثناء الكتابة</string>
     <string name="mobile_settings_short_ends">عند انتهاء فيديو Shorts</string>
@@ -617,9 +619,9 @@
     <string name="mobile_settings_storage">مساحة التخزين</string>
     <string name="mobile_settings_storage_summary">مساحة الهاتف وذاكرة التخزين المؤقت</string>
     <string name="mobile_settings_battery">توفير البطارية</string>
-    <string name="mobile_settings_battery_manual">وضع توفير البطارية</string>
-    <string name="mobile_settings_battery_manual_summary">إيقاف المؤثرات الآن، سواء كان توفير البطارية في الهاتف مفعّلًا أم لا</string>
-    <string name="mobile_settings_battery_manual_on">وضع توفير البطارية مفعّل</string>
+    <string name="mobile_settings_battery_manual">الوضع الخفيف</string>
+    <string name="mobile_settings_battery_manual_summary">للهواتف الأبطأ وبطارية تدوم أطول: بدون حركات أو تمويه أو توهّج حول الفيديو أو معاينات تلقائية</string>
+    <string name="mobile_settings_battery_manual_on">الوضع الخفيف مفعّل</string>
     <string name="mobile_settings_battery_when">عند تفعيل توفير البطارية</string>
     <string name="mobile_settings_battery_light">إيقاف المؤثرات</string>
     <string name="mobile_settings_battery_light_desc">بدون حركات، وزجاج بسيط بدلًا من التمويه المصنفر</string>
@@ -805,7 +807,8 @@
     <string name="mobile_settings_nav_style_jelly">هلام بسيط</string>
     <string name="mobile_settings_nav_style_liquid">زجاج سائل</string>
     <string name="mobile_settings_nav_liquid_warning">هذا الشريط زجاج سائل حقيقي: يثني الصفحة الموجودة تحته في كل إطار. يستهلك بطارية أكثر، وقد يرفع حرارة الهاتف، وقد يصبح التمرير أقل سلاسة. يمكنك العودة إلى نمط آخر في أي وقت.</string>
-    <string name="mobile_settings_nav_liquid_unsupported">هذا الهاتف ليس قويًا بما يكفي لشريط الزجاج السائل. يحتاج إلى Android 13 أو أحدث، وذاكرة 6 غيغابايت، ومعالج سريع (2.6 غيغاهرتز أو أكثر).</string>
+    <string name="mobile_settings_nav_liquid_weak">هذا الهاتف أبطأ مما صُمم له شريط الزجاج السائل (ذاكرة 6 غيغابايت ومعالج 2.6 غيغاهرتز)، لذا قد يتقطع FHTube معه.</string>
+    <string name="mobile_settings_nav_liquid_old_android">الزجاج الذي يثني الصفحة يحتاج إلى Android 13 أو أحدث. على هذا الهاتف سيظهر الشريط بنمط «زجاج لامع» بدلًا منه.</string>
     <string name="mobile_settings_nav_liquid_use">استخدام الزجاج السائل</string>
     <string name="mobile_settings_nav_size">الحجم</string>
     <string name="mobile_settings_nav_spacing">المسافة من الحواف</string>
@@ -968,6 +971,8 @@
     <string name="mobile_settings_coffee_elsewhere_emoji">🌍</string>
     <string name="mobile_settings_coffee_elsewhere">مكان آخر</string>
     <string name="mobile_settings_coffee_elsewhere_summary">Buy Me a Coffee · $</string>
+    <string name="mobile_settings_coffee_russia">روسيا</string>
+    <string name="mobile_settings_coffee_russia_summary">للداعمين من روسيا · Boosty</string>
     <string name="mobile_settings_coffee_upi_label">معرّف UPI</string>
     <string name="mobile_settings_coffee_copy">نسخ</string>
     <string name="mobile_settings_coffee_copied">تم نسخ معرّف UPI</string>
@@ -1087,4 +1092,19 @@
     <string name="mobile_settings_music_videos">الفيديوهات الموسيقية</string>
     <string name="mobile_settings_music_videos_on_summary">عند إيقافها لا تظهر فيديوهات موسيقية في الرئيسية أو البحث، ولا شريحة الموسيقى</string>
     <string name="mobile_settings_shorts_on_summary">عند إيقافها لا تظهر Shorts في أي مكان: لا تبويب Shorts ولا رف الرئيسية ولا شرائح Shorts ولا تبويب Shorts في القنوات، ولا في أي قائمة</string>
+
+    <!-- issue #740 -->
+    <string name="mobile_settings_renderer">عارض الفيديو</string>
+    <string name="mobile_settings_renderer_auto_desc">الخيار الأنسب لكل فيديو: SurfaceView لفيديوهات HDR ومعدل الإطارات العالي، وTextureView للبقية</string>
+    <string name="mobile_settings_renderer_texture_desc">TextureView دائمًا. الأكثر سلاسة مع حركات المشغّل والزجاج، لكن فيديوهات HDR تفقد مظهر HDR</string>
+    <string name="mobile_settings_renderer_surface_desc">SurfaceView دائمًا. أخف على الهاتف ويحافظ على HDR، ويبقى Shorts والمشغّل المصغّر على TextureView</string>
+    <string name="mobile_settings_solid">إيقاف الشفافية</string>
+    <string name="mobile_settings_solid_summary">الأشرطة والأزرار والقوائم والنوافذ بألوان صلبة لا يظهر شيء من خلفها. يعمل مع وضع OG أو بدونه</string>
+
+    <!-- issue #757 -->
+    <string name="mobile_settings_links">فتح روابط YouTube في FHTube</string>
+    <string name="mobile_settings_links_on">مفعّل. تُفتح هنا روابط YouTube من التطبيقات الأخرى</string>
+    <string name="mobile_settings_links_some">مفعّل لعدد %1$d من أصل %2$d من العناوين. اضغط لإضافة الباقي</string>
+    <string name="mobile_settings_links_off">متوقف. اضغط ثم أضف كل العناوين. إذا ظل تطبيق YouTube يفتحها، فأوقف روابطه المتوافقة أيضًا</string>
+    <string name="mobile_settings_links_choose">اختر من إعدادات Android ما إذا كانت روابط YouTube من التطبيقات الأخرى تُفتح هنا</string>
 </resources>
