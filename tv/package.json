@@ -1,0 +1,15 @@
+{
+  "name": "fhtube-tv",
+  "version": "1.4.0",
+  "private": true,
+  "description": "FHTube na Android TV i Google TV",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.14.0",
+    "rollup": "4.24.0",
+    "typescript": "5.6.3"
+  }
+}

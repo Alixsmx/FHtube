@@ -1,0 +1,24 @@
+// Silnik YouTube telefonu (MediaServiceCore + SharedModules) jako biblioteki dla FHTune TV (tv/android/meetune).
+// W katalogu głównym repo: ./gradlew -I tv/tools/engine.init.gradle publishEngine   → tv/build/engine
+allprojects { module ->
+    if (module.path in [':youtubeapi', ':mediaserviceinterfaces', ':sharedutils', ':j2v8', ':appupdatechecker2']) {
+        module.plugins.withId('com.android.library') {
+            module.apply plugin: 'maven-publish'
+            module.android.publishing.singleVariant('release')
+            module.afterEvaluate {
+                module.publishing {
+                    repositories { maven { name = 'engine'; url = module.rootProject.file('tv/build/engine') } }
+                    publications {
+                        release(MavenPublication) {
+                            groupId = 'app.fhtube.engine'
+                            artifactId = module.name
+                            version = '1'
+                            from module.components.release
+                        }
+                    }
+                }
+            }
+            module.tasks.register('publishEngine') { dependsOn 'publishReleasePublicationToEngineRepository' }
+        }
+    }
+}

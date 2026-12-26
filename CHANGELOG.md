@@ -1,5 +1,11 @@
 # Zmiany w FHTube
 
+## 1.4.0
+
+- **FHTube na telewizor:** osobna aplikacja na Android TV i Google TV, obsługiwana pilotem, z Replay, Incognito, wyłącznikiem czasowym i muzyką FHTune
+- **FHTube na komputer:** program na Windows 10 i 11 z Shorts, muzyką, pobieraniem, korektorem i Replay
+- **Aktualizacje wszędzie co minutę:** telewizor i komputer też od razu widzą nową wersję i instalują ją jednym przyciskiem
+
 ## 1.3.1
 
 - **Aktualizacje od razu:** gdy aplikacja jest otwarta, sprawdza nową wersję co minutę, a w tle co kwadrans

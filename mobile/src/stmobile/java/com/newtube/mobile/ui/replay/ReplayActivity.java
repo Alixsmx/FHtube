@@ -194,6 +194,13 @@ public class ReplayActivity extends MobileActivity implements StoryView.Listener
     @Override public void onPage(int page) { }
 
     @Override
+    public void onFeel(View view, int strength) {
+        if (!com.newtube.mobile.ui.common.Haptics.isOn(this)) return;
+        view.performHapticFeedback(strength == 0 ? android.view.HapticFeedbackConstants.CLOCK_TICK
+                : strength == 1 ? android.view.HapticFeedbackConstants.KEYBOARD_TAP : android.view.HapticFeedbackConstants.LONG_PRESS);
+    }
+
+    @Override
     public void onClose() {
         finish();
     }

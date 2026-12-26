@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">FHTune TV</string>
+    <string name="meetune_account_in_meetube">FHTune uses the account you are signed in to in FHTube TV.</string>
+    <string name="meetune_sign_in_in_meetube">Sign in in FHTube TV, then open FHTune again.</string>
+    <string name="meetune_open_meetube">Open FHTube TV</string>
+    <style name="FHTune" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

@@ -185,6 +185,8 @@ public class ReplayTest {
             @Override public void onClose() { shared[1]++; }
 
             @Override public void onPage(int page) { }
+
+            @Override public void onFeel(android.view.View v, int strength) { }
         });
         view.measure(View(786), View(1704));
         view.layout(0, 0, 786, 1704);
@@ -343,6 +345,52 @@ public class ReplayTest {
         assertFalse(slides.get(0).done());
         tap(393 - 34, 30 + 32);
         assertEquals("closed", 1, shared[1]);
+    }
+
+    /** The TV app's telling: no dates, a wide screen, and nothing but the remote's arrows and OK. */
+    @Test
+    public void aRemoteTellsItToTheEnd() throws Exception {
+        List<Watch> undated = new ArrayList<>();
+        for (Watch w : history(1_500)) undated.add(new Watch(w.id, w.title, w.channel, "", w.seconds, w.percent, w.isShort, -1));
+        Slide.remote = true;
+        try {
+            List<Slide> slides = Slides.of(new Replay(YEAR, "Ola", undated));
+            playing = story(slides, new int[2]);
+            playing.layout(0, 0, 1920, 1080);
+            playing.insets(0, 0);
+            screen = Bitmap.createBitmap(192, 108, Bitmap.Config.ARGB_8888);
+            String out = System.getenv("REPLAY_OUT");
+            for (int i = 0; i < slides.size() - 1; i++) {
+                String name = slides.get(i).getClass().getSimpleName();
+                run(900);
+                assertEquals(name, i, playing.page());
+                if (slides.get(i).task()) {
+                    for (int k = 0; k < 60 && !slides.get(i).done(); k++) {
+                        // Every pair of tiles in turn, for Pairs; the others need no more than OK.
+                        if (name.equals("Pairs") && k % 2 == 1) playing.key(k % 4 == 1 ? Slide.RIGHT : Slide.DOWN);
+                        else if (name.equals("Pairs") && k % 6 == 4) playing.key(Slide.LEFT);
+                        playing.key(Slide.OK);
+                        run(name.equals("Duel") || name.equals("Pairs") ? 1_100 : name.equals("Advert") ? 3_200 : name.equals("Start") ? 1_300 : 300);
+                    }
+                    assertTrue(name + " can be done with the remote", slides.get(i).done());
+                    run(1_700);
+                }
+                if (out != null) {
+                    run(3_000);
+                    Bitmap shot = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
+                    playing.draw(new Canvas(shot));
+                    save(shot, new File(out, String.format("tv%02d.png", i + 1)));
+                }
+                playing.key(Slide.DOWN);
+                run(900);
+            }
+            assertEquals(slides.size() - 1, playing.page());
+            playing.key(Slide.UP);
+            run(900);
+            assertEquals("and back", slides.size() - 2, playing.page());
+        } finally {
+            Slide.remote = false;
+        }
     }
 
     private void solve(String name) {

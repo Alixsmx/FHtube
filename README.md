@@ -4,7 +4,7 @@
 
 # FHTube
 
-**YouTube i YouTube Music w jednej aplikacji na Androida.<br>Bez reklam, w tle, po polsku i w ciemnym szkle.**
+**YouTube i YouTube Music na telefon, telewizor i komputer.<br>Bez reklam, w tle, po polsku i w ciemnym szkle.**
 
 [![Pobierz](https://img.shields.io/badge/Pobierz-najnowsza_wersja-FF2B40?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Alixsmx/FHtube/releases/latest)
 [![Wersja](https://img.shields.io/github/v/release/Alixsmx/FHtube?style=for-the-badge&label=wersja&color=8E0B1E)](CHANGELOG.md)
@@ -71,10 +71,22 @@ Dotknij logo na górze, a FHTube zamieni się w odtwarzacz muzyki. Drugie dotkni
 - **Karaoke**, które wycisza wokal na samym telefonie, i płynne przejścia między utworami.
 - **Android Auto** w samochodzie.
 
+## Telewizor i komputer
+
+<img src="grafika/tv.webp" alt="FHTube TV: ustawienia obsługiwane pilotem">
+
+**FHTube TV** (Android TV i Google TV, Android 7 lub nowszy) ma układ pod pilota: duże kafelki, pasek boczny, własne skróty przycisków. Są konta, subskrypcje, historia, pobieranie, SponsorBlock, DeArrow, napisy, korektor, Replay, Incognito, wyłącznik czasowy i ponad sto ustawień. Logujesz się kodem, który wpisujesz na telefonie.
+
+<img src="grafika/pc.webp" alt="FHTube na Windows: ustawienia">
+
+**FHTube na Windows** to lekki, natywny program: filmy do 4K, Shorts, FHTune z tekstami, pobieranie do MP4 i MP3, korektor i dźwięk przestrzenny, sterowanie telefonem, Replay i Incognito.
+
+Obie aplikacje sprawdzają nową wersję co minutę, tak jak telefon.
+
 ## Instalacja
 
 1. Otwórz [najnowsze wydanie](https://github.com/Alixsmx/FHtube/releases/latest) i kliknij **Pobierz FHTube**.
-2. Otwórz pobrany plik. Telefon zapyta, czy pozwolić na instalację z tego źródła. Zgódź się.
+2. Otwórz pobrany plik. Telefon lub telewizor zapyta, czy pozwolić na instalację z tego źródła. Zgódź się.
 3. Uruchom FHTube i zaloguj się, jeśli chcesz mieć swoje subskrypcje.
 
 | Plik | Dla kogo |
@@ -83,6 +95,10 @@ Dotknij logo na górze, a FHTube zamieni się w odtwarzacz muzyki. Drugie dotkni
 | `arm64-v8a` | większość nowych telefonów, mniejszy plik |
 | `armeabi-v7a` | starsze telefony |
 | `x86` | emulatory i nietypowe urządzenia |
+| `FHTubeTV` | telewizory i przystawki z Android TV lub Google TV |
+| `FHTuneTV` | muzyka na telewizor. FHTube TV pobierze ją sam: menu pod logo > Pobierz FHTune |
+| `windows-x64-setup.exe` | komputery z Windows 10 i 11 (64-bit) |
+| `windows-x64.zip` | to samo bez instalowania |
 
 Wymagany jest Android 7 lub nowszy.
 

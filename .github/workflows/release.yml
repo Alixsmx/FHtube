@@ -1,4 +1,5 @@
-# Każda zmiana na main: jeśli wersja z mobile/build.gradle nie ma jeszcze wydania, buduje je i publikuje.
+# Każda zmiana na main: jeśli wersja z mobile/build.gradle nie ma jeszcze wydania, buduje telefon, telewizor
+# i Windows, a potem publikuje wszystko naraz (gdy któraś część się nie zbuduje, wydania nie ma).
 name: Wydanie
 
 on:
@@ -12,15 +13,15 @@ permissions:
 concurrency: release
 
 jobs:
-  release:
+  wersja:
     runs-on: ubuntu-latest
+    outputs: { v: "${{ steps.v.outputs.v }}", go: "${{ steps.v.outputs.go }}" }
     env:
       GH_TOKEN: ${{ github.token }}
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
-
       - name: Czy jest co wydać
         id: v
         run: |
@@ -29,22 +30,83 @@ jobs:
           echo "v=$V" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" >/dev/null 2>&1; then echo "::notice::v$V już wydana"
           elif [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then echo "::warning::Brak sekretów KEYSTORE_BASE64 i KEYSTORE_PASSWORD"
-          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
+          else python3 tools/wydanie.py "$V" - && echo "go=1" >> "$GITHUB_OUTPUT"; fi
 
+  android:
+    needs: wersja
+    if: needs.wersja.outputs.go
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { co: [telefon, telewizor] }
+    env:
+      V: ${{ needs.wersja.outputs.v }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
-        if: steps.v.outputs.go
         with: { java-version: '21', distribution: temurin, cache: gradle }
-
-      - name: Budowanie
-        if: steps.v.outputs.go
+      - name: Klucz
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fhtube.jks"
-          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=fhtube\nkeyPassword=%s\n' "$RUNNER_TEMP/fhtube.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
-          chmod +x gradlew
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=fhtube\nkeyPassword=%s\n' "$RUNNER_TEMP/fhtube.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" | tee keystore.properties > tv/keystore.properties
+          mkdir dist
+      - name: Telefon
+        if: matrix.co == 'telefon'
+        run: |
           ./gradlew :mobile:assembleStmobileRelease
-          mkdir -p dist && cp mobile/build/outputs/renamed_apks/stmobileRelease/*.apk dist/
-          python3 tools/wydanie.py "${{ steps.v.outputs.v }}" dist
+          cp mobile/build/outputs/renamed_apks/stmobileRelease/*.apk dist/
+      - name: Telewizor
+        if: matrix.co == 'telewizor'
+        run: |
+          ./gradlew -I tv/tools/engine.init.gradle publishEngine
+          cd tv && npm ci && npx tsc --noEmit -p . && npm run build
+          cd android && ./gradlew :app:assembleRelease :meetune:assembleRelease
+          T=$(sed -n 's/^val meetune = "\(.*\)"/\1/p' meetune/build.gradle.kts)
+          cp app/build/outputs/apk/release/app-release.apk "../../dist/FHTubeTV_$V.apk"
+          cp meetune/build/outputs/apk/release/meetune-release.apk "../../dist/FHTuneTV_$T.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.co }}", path: dist/*, if-no-files-found: error }
 
-      - name: Publikacja
-        if: steps.v.outputs.go
-        run: gh release create --latest "v${{ steps.v.outputs.v }}" dist/* --title "FHTube ${{ steps.v.outputs.v }}" --notes-file opis.md
+  windows:
+    needs: wersja
+    if: needs.wersja.outputs.go
+    runs-on: windows-2025
+    defaults: { run: { working-directory: komputer, shell: powershell } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal; rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: komputer }
+      - name: Testy
+        run: cargo test --locked
+      - name: Instalator
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          packaging/windows.ps1 -Installer
+      - name: Czy się instaluje i odinstalowuje
+        run: |
+          $setup = Get-Item target\dist\*-setup.exe
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$env:RUNNER_TEMP\FHTube" -Wait -PassThru
+          if ($p.ExitCode) { throw "instalator: $($p.ExitCode)" }
+          foreach ($f in 'fhtube.exe', 'libmpv-2.dll', 'vulkan-1.dll') { if (-not (Test-Path "$env:RUNNER_TEMP\FHTube\$f")) { throw "brak $f" } }
+          Get-Process fhtube -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          Start-Process "$env:RUNNER_TEMP\FHTube\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          Start-Sleep 5
+          if (Test-Path "$env:RUNNER_TEMP\FHTube\fhtube.exe") { throw 'nie odinstalowano' }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: "komputer/target/dist/FHTube-*.*", if-no-files-found: error }
+
+  publikacja:
+    needs: [wersja, android, windows]
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.wersja.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          python3 tools/wydanie.py "$V" dist
+          ls -la dist
+          gh release create --latest "v$V" dist/* --title "FHTube $V" --notes-file opis.md

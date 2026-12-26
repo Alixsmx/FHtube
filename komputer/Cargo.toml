@@ -1,0 +1,54 @@
+[package]
+name = "fhtube-desktop"
+version = "1.4.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+authors = ["Yashwanth", "FHTube"]
+repository = "https://github.com/Alixsmx/FHtube"
+description = "FHTube na komputer: natywny klient YouTube (zmieniona wersja MeeTube Desktop 0.1.7)"
+
+[[bin]]
+name = "fhtube"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "system_fonts", "persistence", "wayland", "x11"] }
+egui = { version = "0.37.0", features = ["monochrome_emoji_fonts"] }
+egui_extras = { version = "0.37.0", default-features = false, features = ["image", "svg"] }
+env_logger = { version = "0.11.11", default-features = false, features = ["humantime"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+libloading = "0.8"
+log = "0.4.34"
+reqwest = { version = "0.12", default-features = false, features = ["default-tls", "native-tls-alpn", "http2", "gzip", "json"] }
+skrifa = { version = "0.44", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+sha1_smol = "1.0.1"
+sha2 = { version = "0.11.3", default-features = false }
+tokio = { version = "1.53.2", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "net", "io-util"] }
+
+[dev-dependencies]
+egui_system_font_provider = "0.37"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+winit = { version = "0.30", default-features = false }
+windows = { version = "0.62", features = ["Devices_Enumeration", "Globalization", "Media_SpeechRecognition", "Storage", "System_UserProfile"] }
+windows-sys = { version = "0.61", features = ["Win32_UI_Controls_Dialogs"] }
+wry = { version = "0.58", default-features = false }
+
+[lints.clippy]
+too_many_arguments = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2
