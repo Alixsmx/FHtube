@@ -36,6 +36,7 @@ jobs:
     needs: wersja
     if: needs.wersja.outputs.go
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       matrix: { co: [telefon, telewizor] }
     env:
@@ -68,39 +69,57 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.co }}", path: dist/*, if-no-files-found: error }
 
+  windows-testy:
+    needs: wersja
+    if: needs.wersja.outputs.go
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal; rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: komputer }
+      - run: cargo test --locked
+        working-directory: komputer
+
   windows:
     needs: wersja
     if: needs.wersja.outputs.go
     runs-on: windows-2025
+    timeout-minutes: 30
     defaults: { run: { working-directory: komputer, shell: powershell } }
     steps:
       - uses: actions/checkout@v5
       - run: rustup toolchain install stable --profile minimal; rustup default stable
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: komputer }
-      - name: Testy
-        run: cargo test --locked
       - name: Instalator
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           packaging/windows.ps1 -Installer
-      - name: Czy się instaluje i odinstalowuje
-        run: |
-          $setup = Get-Item target\dist\*-setup.exe
-          $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$env:RUNNER_TEMP\FHTube" -Wait -PassThru
-          if ($p.ExitCode) { throw "instalator: $($p.ExitCode)" }
-          foreach ($f in 'fhtube.exe', 'libmpv-2.dll', 'vulkan-1.dll') { if (-not (Test-Path "$env:RUNNER_TEMP\FHTube\$f")) { throw "brak $f" } }
-          Get-Process fhtube -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep 2
-          Start-Process "$env:RUNNER_TEMP\FHTube\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
-          Start-Sleep 5
-          if (Test-Path "$env:RUNNER_TEMP\FHTube\fhtube.exe") { throw 'nie odinstalowano' }
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: "komputer/target/dist/FHTube-*.*", if-no-files-found: error }
+      # Bez Start-Process -Wait: czeka też na programy potomne, a instalator otwiera FHTube, który sam się nie zamyka.
+      - name: Czy się instaluje i odinstalowuje
+        timeout-minutes: 4
+        run: |
+          $app = "$env:RUNNER_TEMP\FHTube"
+          $p = Start-Process (Get-Item target\dist\*-setup.exe) -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$app" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'instalator nie skonczyl w 90 s' }
+          if ($p.ExitCode) { throw "instalator: $($p.ExitCode)" }
+          foreach ($f in 'fhtube.exe', 'libmpv-2.dll', 'vulkan-1.dll') { if (-not (Test-Path "$app\$f")) { throw "brak $f" } }
+          Start-Sleep 3
+          Get-Process fhtube -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 1
+          $null = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+          for ($i = 0; $i -lt 60 -and (Test-Path "$app\fhtube.exe"); $i++) { Start-Sleep 1 }
+          if (Test-Path "$app\fhtube.exe") { throw 'nie odinstalowano' }
 
   publikacja:
-    needs: [wersja, android, windows]
+    needs: [wersja, android, windows-testy, windows]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.wersja.outputs.v }}" }
     steps:
       - uses: actions/checkout@v5
