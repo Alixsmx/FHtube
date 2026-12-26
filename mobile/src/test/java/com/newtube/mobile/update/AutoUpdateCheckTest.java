@@ -17,14 +17,14 @@ public class AutoUpdateCheckTest {
     }
 
     @Test
-    public void anAnswerWithinTheHourIsNotDue() {
-        assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 59 * MIN, UP, 0));
+    public void anAnswerWithinTheMinuteIsNotDue() {
+        assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - MIN / 2, UP, 0));
     }
 
     @Test
-    public void anAnswerOverAnHourOldIsDue() {
+    public void anAnswerOverAMinuteOldIsDue() {
         // The shared checker's 12 h interval used to hide a release published in between.
-        assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 61 * MIN, UP, 0));
+        assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - MIN, UP, 0));
     }
 
     @Test
@@ -34,8 +34,8 @@ public class AutoUpdateCheckTest {
     }
 
     @Test
-    public void anUnansweredCheckIsNotRetriedWithinFiveMinutes() {
-        assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 3 * 60 * MIN, UP, UP - 4 * MIN));
-        assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 3 * 60 * MIN, UP, UP - 5 * MIN));
+    public void anUnansweredCheckIsNotRetriedWithinAMinute() {
+        assertFalse(AppUpdates.isAutoCheckDue(NOW, NOW - 3 * 60 * MIN, UP, UP - MIN / 2));
+        assertTrue(AppUpdates.isAutoCheckDue(NOW, NOW - 3 * 60 * MIN, UP, UP - MIN));
     }
 }

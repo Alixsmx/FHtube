@@ -2,7 +2,8 @@ package com.newtube.mobile.ui.common;
 
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.AnticipateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,7 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
  * the pill keeps its layout, so nothing under it moves and its taps and gestures stay as they were.
  */
 public final class NavHider extends RecyclerView.OnScrollListener {
-    private static final long DURATION_MS = 220;
+    private static final long HIDE_MS = 300;
+    private static final long SHOW_MS = 480;
 
     private final View mBar;
     /** MEETUBE(issue #181): a bar along the top (the top pills) slides up and away instead of down. */
@@ -113,8 +115,9 @@ public final class NavHider extends RecyclerView.OnScrollListener {
         mHidden = false;
         mBar.animate().cancel();
         if (mMorph == null || !mMorph.show()) {
-            mBar.animate().translationY(0f).alpha(1f).setDuration(DURATION_MS)
-                    .setInterpolator(new DecelerateInterpolator()).start();
+            // FHTUBE(glass): back as a drop that lands, swells and settles.
+            mBar.animate().translationY(0f).scaleX(1f).scaleY(1f).alpha(1f).setDuration(SHOW_MS)
+                    .setInterpolator(new OvershootInterpolator(1.25f)).start();
         }
         if (mOnSlide != null) {
             mOnSlide.accept(0f);
@@ -131,8 +134,9 @@ public final class NavHider extends RecyclerView.OnScrollListener {
         float travel = mTop ? -mBar.getBottom() : mBar.getHeight() + margin;
         mBar.animate().cancel();
         if (mMorph == null || !mMorph.hide(travel)) {
-            mBar.animate().translationY(travel).alpha(0f).setDuration(DURATION_MS)
-                    .setInterpolator(new DecelerateInterpolator()).start();
+            // FHTUBE(glass): draws in on itself on the way out.
+            mBar.animate().translationY(travel).scaleX(0.72f).scaleY(0.86f).alpha(0f).setDuration(HIDE_MS)
+                    .setInterpolator(new AnticipateInterpolator(0.9f)).start();
         }
         if (mOnSlide != null) {
             mOnSlide.accept(travel);

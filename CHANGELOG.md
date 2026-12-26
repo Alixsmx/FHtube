@@ -1,5 +1,10 @@
 # Zmiany w FHTube
 
+## 1.3.1
+
+- **Aktualizacje od razu:** gdy aplikacja jest otwarta, sprawdza nową wersję co minutę, a w tle co kwadrans
+- **Szklane paski z animacją:** przy przewijaniu ściągają się i znikają, a potem sprężyście wracają
+
 ## 1.3.0
 
 - **Konfiguracja na start:** aplikacja sprawdza telefon, dobiera efekty, a Ty wybierasz wygląd i odtwarzacz (potem: Ustawienia > Ogólne)

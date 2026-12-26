@@ -66,16 +66,16 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     /** The notes of the downloaded (not yet installed) update, for a sheet reopened after a restart. */
     private static final String KEY_READY_NOTES = "ready_notes";
     /** A result younger than this is shown as is when the update sheet opens; older ones re-check. */
-    private static final long FRESH_MS = 10 * 60 * 1_000L;
+    private static final long FRESH_MS = 60 * 1_000L;
     /** When the last check that reached the manifest (automatic or asked for) got its answer. */
     private static final String KEY_CHECKED_AT = "checked_at_ms";
     /**
      * How old that answer may be before the app checks again by itself, at launch and whenever Home
      * comes back to the front. The manifest is ~2 KB. The shared checker's own interval (12 h) and a
-     * launch-only check meant a release could go unnoticed for a day, or for as long as Android
-     * kept the app in memory: only Check for updates found it.
+     * launch-only check meant a release could go unnoticed for a day.
+     * FHTUBE: a minute, and Home asks again every minute while it is open (EVERY_MS there).
      */
-    private static final long AUTO_CHECK_MS = 60 * 60 * 1_000L;
+    private static final long AUTO_CHECK_MS = 55 * 1_000L;
     /**
      * MEETUBE(update pop-up): a found update opens its sheet by itself on Home. "Later" brings it back
      * after this long for the same version (a newer version asks at once); "Don't ask again" turns
@@ -88,7 +88,7 @@ public final class AppUpdates implements AppUpdateCheckerListener {
     /** MEETUBE(update notify): the version the background check last posted a notification for. */
     private static final String KEY_NOTIFIED_CODE = "notified_version_code";
     /** An automatic check that got no answer is not retried sooner than this in one run. */
-    private static final long AUTO_RETRY_MS = 5 * 60 * 1_000L;
+    private static final long AUTO_RETRY_MS = 55 * 1_000L;
     /** A user check joins an automatic one still waiting for its answer if it is younger than this. */
     private static final long AUTO_JOIN_MS = 30 * 1_000L;
 

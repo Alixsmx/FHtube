@@ -3290,7 +3290,13 @@ public class MobileBrowseActivity extends MobileActivity
     private static final long UPDATED_NOTICE_DELAY_MS = 1_000;
     private final AppUpdates.Listener mUpdatesListener = this::onUpdatesChanged;
     /** Home back in front for a few seconds: the quiet update check, if the last one is old. */
-    private final Runnable mUpdateCheckIfDue = () -> AppUpdates.instance(this).checkIfDue("resume");
+    private final Runnable mUpdateCheckIfDue = new Runnable() {
+        @Override
+        public void run() { // FHTUBE: every minute while Home is in front; onPause stops it
+            AppUpdates.instance(MobileBrowseActivity.this).checkIfDue("home");
+            getWindow().getDecorView().postDelayed(this, 60_000L);
+        }
+    };
     /** After the first paint of a return, and not for a screen the user only passes through. */
     private static final long UPDATE_CHECK_DELAY_MS = 3_000;
     private final Runnable mAnnounceUpdateInstalled = this::announceUpdateInstalled;

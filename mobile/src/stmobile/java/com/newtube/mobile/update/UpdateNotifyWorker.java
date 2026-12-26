@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * MEETUBE(update notify): a new version is announced in the notification shade, also when the app
- * isn't opened. Every 12 hours (online, battery not low) this runs the same quiet manifest check as
+ * isn't opened. Every quarter of an hour (online, battery not low) this runs the same quiet manifest check as
  * Home's ({@link AppUpdates#checkIfDue}) and posts one notification per version; a tap opens the
  * update sheet. Follows Settings > About > Notify about updates. Not posted while MeeTube is on
  * screen (Home's pop-up says it there) or once the user opened that version's sheet.
@@ -61,8 +61,8 @@ public class UpdateNotifyWorker extends Worker {
             work.cancelUniqueWork(WORK);
             return;
         }
-        work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP,
-                new PeriodicWorkRequest.Builder(UpdateNotifyWorker.class, 12, TimeUnit.HOURS)
+        work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE,
+                new PeriodicWorkRequest.Builder(UpdateNotifyWorker.class, 15, TimeUnit.MINUTES)
                         .setConstraints(new Constraints.Builder()
                                 .setRequiredNetworkType(NetworkType.CONNECTED)
                                 .setRequiresBatteryNotLow(true)
