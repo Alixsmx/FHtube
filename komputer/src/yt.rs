@@ -65,6 +65,15 @@ pub struct Video {
     pub meta: String,
     /// A Short, also where its card is a plain video's.
     pub short: bool,
+    /// How much of it the account has watched, on any device, in percent.
+    pub seen: u8,
+}
+
+/// Where YouTube is told how far a video was watched: the address' query, and the playback's name.
+#[derive(Clone, Debug)]
+pub struct Track {
+    query: String,
+    cpn: String,
 }
 
 impl Video {
@@ -532,13 +541,23 @@ impl Yt {
     }
 
     /// Puts the video in the account's history, as the web player does when one starts.
-    pub async fn seen(&self, id: &str) -> anyhow::Result<()> {
+    pub async fn seen(&self, id: &str) -> anyhow::Result<Track> {
         let r = self.web("player", json!({"videoId": id})).await?;
         let url = r.pointer("/playbackTracking/videostatsPlaybackUrl/baseUrl").and_then(Value::as_str).ok_or_else(|| anyhow::anyhow!("nowhere to say so"))?;
         // Given for s.youtube.com; the site itself takes it too, and the session goes nowhere else.
         let query = url.split_once("/api/stats/playback?").map(|(_, q)| q).ok_or_else(|| anyhow::anyhow!("an address of another kind"))?;
-        let Some((cookies, authorization)) = self.session.headers() else { return Ok(()) };
-        self.signed(self.http.get(format!("{ORIGIN}/api/stats/playback?{query}&ver=2&cpn={}", nonce())), ORIGIN, &cookies, &authorization).await?.error_for_status()?;
+        let Some((cookies, authorization)) = self.session.headers() else { anyhow::bail!("signed out") };
+        let cpn = nonce();
+        self.signed(self.http.get(format!("{ORIGIN}/api/stats/playback?{query}&ver=2&cpn={cpn}")), ORIGIN, &cookies, &authorization).await?.error_for_status()?;
+        let query = r.pointer("/playbackTracking/videostatsWatchtimeUrl/baseUrl").and_then(Value::as_str).and_then(|u| u.split_once("/api/stats/watchtime?")).map(|(_, q)| q.to_owned()).unwrap_or_default();
+        Ok(Track { query, cpn })
+    }
+
+    /// Tells the account that `from` to `to` seconds of a video `len` long were watched.
+    pub async fn watched(&self, t: &Track, from: f64, to: f64, len: f64) -> anyhow::Result<()> {
+        let Some((cookies, authorization)) = self.session.headers().filter(|_| !t.query.is_empty()) else { return Ok(()) };
+        let (query, cpn) = (&t.query, &t.cpn);
+        self.signed(self.http.get(format!("{ORIGIN}/api/stats/watchtime?{query}&ver=2&cpn={cpn}&st={from:.3}&et={to:.3}&cmt={to:.3}&len={len:.3}&state=playing")), ORIGIN, &cookies, &authorization).await?.error_for_status()?;
         Ok(())
     }
 
@@ -931,8 +950,23 @@ pub(crate) fn from_renderer(r: &Value) -> Option<Video> {
         length: if r["badges"].to_string().contains("LIVE_NOW") { "LIVE".into() } else { text(&r["lengthText"]) },
         meta: meta.iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" · "),
         short: r["navigationEndpoint"]["reelWatchEndpoint"].is_object(),
+        seen: percent(&r["thumbnailOverlays"]),
         ..Default::default()
     })
+}
+
+/// How much of a video was watched, as its picture's red line says it.
+fn percent(v: &Value) -> u8 {
+    let mut seen = 0;
+    walk(v, &mut |k, v| {
+        let p = match k {
+            "thumbnailOverlayResumePlaybackRenderer" => &v["percentDurationWatched"],
+            "thumbnailOverlayProgressBarViewModel" => &v["startPercent"],
+            _ => return,
+        };
+        seen = p.as_u64().unwrap_or(0).min(100) as u8;
+    });
+    seen
 }
 
 pub(crate) fn from_lockup(l: &Value) -> Option<Video> {
@@ -957,6 +991,7 @@ pub(crate) fn from_lockup(l: &Value) -> Option<Video> {
         length,
         meta: parts(usize::from(named)).join(" · "),
         short: l["rendererContext"]["commandContext"]["onTap"]["innertubeCommand"]["reelWatchEndpoint"].is_object(),
+        seen: percent(&l["contentImage"]),
         ..Default::default()
     })
 }

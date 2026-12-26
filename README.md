@@ -73,13 +73,13 @@ Dotknij logo na górze, a FHTube zamieni się w odtwarzacz muzyki. Drugie dotkni
 
 ## Telewizor i komputer
 
-<img src="grafika/tv.webp" alt="FHTube TV: ustawienia obsługiwane pilotem">
+<img src="grafika/tv.webp" alt="FHTube TV: profil obsługiwany pilotem">
 
 **FHTube TV** (Android TV i Google TV, Android 7 lub nowszy) ma układ pod pilota: duże kafelki, pasek boczny, własne skróty przycisków. Są konta, subskrypcje, historia, pobieranie, SponsorBlock, DeArrow, napisy, korektor, Replay, Incognito, wyłącznik czasowy i ponad sto ustawień. Logujesz się kodem, który wpisujesz na telefonie.
 
-<img src="grafika/pc.webp" alt="FHTube na Windows: ustawienia">
+<img src="grafika/pc.webp" alt="FHTube na Windows: ustawienia animacji i tła">
 
-**FHTube na Windows** to lekki, natywny program: filmy do 4K, Shorts, FHTune z tekstami, pobieranie do MP4 i MP3, korektor i dźwięk przestrzenny, sterowanie telefonem, Replay i Incognito.
+**FHTube na Windows** to lekki, natywny program ze stroną profilu, animacjami i dziesiątkami ustawień wyglądu: filmy do 4K, Shorts, FHTune z tekstami, pobieranie do MP4 i MP3, korektor i dźwięk przestrzenny, sterowanie telefonem, Replay i Incognito. Może też otwierać linki YouTube zamiast przeglądarki (Ustawienia > Linki i uruchamianie).
 
 Obie aplikacje sprawdzają nową wersję co minutę, tak jak telefon.
 
@@ -91,14 +91,20 @@ Obie aplikacje sprawdzają nową wersję co minutę, tak jak telefon.
 
 | Plik | Dla kogo |
 | :-- | :-- |
-| `universal` | nie wiesz, który wybrać? Weź ten |
-| `arm64-v8a` | większość nowych telefonów, mniejszy plik |
-| `armeabi-v7a` | starsze telefony |
-| `x86` | emulatory i nietypowe urządzenia |
-| `FHTubeTV` | telewizory i przystawki z Android TV lub Google TV |
-| `FHTuneTV` | muzyka na telewizor. FHTube TV pobierze ją sam: menu pod logo > Pobierz FHTune |
-| `windows-x64-setup.exe` | komputery z Windows 10 i 11 (64-bit) |
-| `windows-x64.zip` | to samo bez instalowania |
+| [`FHTube-telefon.apk`](https://github.com/Alixsmx/FHtube/releases/latest/download/FHTube-telefon.apk) | telefony i tablety z Androidem |
+| [`FHTube-TV.apk`](https://github.com/Alixsmx/FHtube/releases/latest/download/FHTube-TV.apk) | telewizory i przystawki z Android TV lub Google TV |
+| [`FHTube-Windows-instalator.exe`](https://github.com/Alixsmx/FHtube/releases/latest/download/FHTube-Windows-instalator.exe) | komputery z Windows 10 i 11 (64-bit) |
+| [`FHTube-Windows-bez-instalacji.zip`](https://github.com/Alixsmx/FHtube/releases/latest/download/FHTube-Windows-bez-instalacji.zip) | to samo bez instalowania |
+| `FHTube-TV-muzyka.apk` | muzyka na telewizor. FHTube TV pobierze ją sam: menu pod logo > Pobierz FHTune |
+| `FHTube-telefon-…` | mniejsze pliki dla konkretnych telefonów |
+
+Te linki zawsze prowadzą do najnowszej wersji.
+
+<details>
+<summary><b>Windows pokazuje „System Windows ochronił ten komputer”</b></summary>
+
+To SmartScreen. Pojawia się przy każdym programie bez płatnego podpisu cyfrowego i nie oznacza wirusa. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”. Instalator buduje publicznie GitHub z kodu w tym repozytorium.
+</details>
 
 Wymagany jest Android 7 lub nowszy.
 

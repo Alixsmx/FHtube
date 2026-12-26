@@ -12,6 +12,12 @@ pub(super) struct Left {
     dur: f32,
 }
 
+impl Left {
+    pub(super) fn is(&self, id: &str) -> bool {
+        self.id == id
+    }
+}
+
 impl App {
     /// To play right after this video.
     pub(super) fn queue_next(&mut self, v: Video) {
@@ -96,7 +102,7 @@ impl App {
     }
 
     /// How much of a video was watched, 0 to 1; none if it never was.
-    #[allow(dead_code)] // For the cards' progress line.
+    #[cfg(test)]
     pub(super) fn progress(&self, id: &str) -> Option<f32> {
         self.left(id).map(|l| (l.at / l.dur).clamp(0.0, 1.0))
     }
@@ -105,6 +111,28 @@ impl App {
     pub(super) fn resume_at(&self, id: &str) -> f64 {
         self.left(id).filter(|l| l.at > 5.0 && l.at < l.dur - 10.0 && l.at < l.dur * 0.97).map_or(0.0, |l| l.at as f64)
     }
+}
+
+/// How far each video was watched here, for the cards.
+static SEEN: std::sync::RwLock<Option<HashMap<String, f32>>> = std::sync::RwLock::new(None);
+
+/// The cards learn of `left` when what is newest changed by a part one can see.
+pub(super) fn share(left: &[Left]) {
+    let Some(l) = left.first() else { return };
+    let p = (l.at / l.dur).clamp(0.0, 1.0);
+    if SEEN.read().unwrap().as_ref().is_some_and(|m| m.len() >= left.len().min(LEFT_MAX) && m.get(&l.id).is_some_and(|o| (o - p).abs() < 0.01)) {
+        return;
+    }
+    let mut seen = SEEN.write().unwrap();
+    match &mut *seen {
+        Some(m) if m.len() >= left.len() => _ = m.insert(l.id.clone(), p),
+        m => *m = Some(left.iter().map(|l| (l.id.clone(), (l.at / l.dur).clamp(0.0, 1.0))).collect()),
+    }
+}
+
+/// How much of `v` was watched, 0 to 1: here, else as YouTube has it from any device.
+pub(super) fn seen(v: &Video) -> Option<f32> {
+    SEEN.read().unwrap().as_ref().and_then(|m| m.get(&v.id).copied()).or((v.seen > 0).then(|| f32::from(v.seen) / 100.0))
 }
 
 /// Notes where the video playing is, the newest first.

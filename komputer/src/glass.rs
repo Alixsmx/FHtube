@@ -44,9 +44,28 @@ pub struct Tune {
     /// The seek bar's: the place in `seekhead::THUMBS`, and whether it glows.
     pub thumb: usize,
     pub seek_glow: bool,
+    /// The dark theme's tone: a place in `TONES`.
+    pub tone: usize,
+    /// How strongly glass shows: 0 faint, 1 usual, 2 strong.
+    pub strength: usize,
+    /// Between cards.
+    pub gap: f32,
+    /// A title's lines at most.
+    pub lines: usize,
+    /// The channel under a title, and the views and age beside it.
+    pub byline: bool,
+    pub views: bool,
+    /// On a picture: its length, and how much was watched.
+    pub lengths: bool,
+    pub progress: bool,
+    /// What a card does under the pointer: 0 nothing more, 1 rises, 2 grows, 3 gets a frame.
+    pub hover: usize,
 }
 
-static TUNE: RwLock<Tune> = RwLock::new(Tune { radius: RADIUS, black: false, still: false, frost: 0, blur: 13.0, card: 300.0, seek: None, loader: 0, thumb: 0, seek_glow: true });
+/// The dark theme's tones: the window, and what floats over it.
+pub const TONES: [(&str, u32, u32); 6] = [("Graphite", 0x0E0E11, 0x18181C), ("Midnight", 0x090D18, 0x131A2A), ("Wine", 0x14080B, 0x221115), ("Plum", 0x110A17, 0x1D1427), ("Coffee", 0x120D0A, 0x1F1813), ("Steel", 0x0F1215, 0x1B2025)];
+
+static TUNE: RwLock<Tune> = RwLock::new(Tune { radius: RADIUS, black: false, still: false, frost: 0, blur: 13.0, card: 300.0, seek: None, loader: 0, thumb: 0, seek_glow: true, tone: 0, strength: 1, gap: 24.0, lines: 2, byline: true, views: true, lengths: true, progress: true, hover: 0 });
 
 pub fn tune() -> Tune {
     *TUNE.read().unwrap()
@@ -166,6 +185,9 @@ icons! {
     LIKE_FILL "like_fill"
     LYRICS "lyrics"
     REPLAY "replay"
+    YOU "you"
+    LINK "link"
+    SLIDERS "sliders"
     FHTUBE "fhtube"
     FHTUNE "fhtune"
     MIC "mic"
@@ -237,8 +259,11 @@ pub fn of(dark: bool) -> Glass {
     let c = |v: u32| Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8);
     let (w, k) = (Color32::from_white_alpha, Color32::from_black_alpha);
     if dark {
-        let (base, solid) = if tune().black { (0x000000, 0x0E0E10) } else { (0x0E0E11, 0x18181C) };
-        Glass { dark, base: c(base), solid: c(solid), surf: w(15), hov: w(26), text: c(0xF4F3F5), weak: c(0xBAB8C1), line: w(15), rim: w(30), sheen: w(9), accent: accent() }
+        let t = tune();
+        let tone = TONES[t.tone.min(TONES.len() - 1)];
+        let (base, solid) = if t.black { (0x000000, 0x0E0E10) } else { (tone.1, tone.2) };
+        let [surf, hov, line, rim, sheen] = [[9, 18, 9, 18, 4], [15, 26, 15, 30, 9], [22, 34, 24, 58, 18]][t.strength.min(2)];
+        Glass { dark, base: c(base), solid: c(solid), surf: w(surf), hov: w(hov), text: c(0xF4F3F5), weak: c(0xBAB8C1), line: w(line), rim: w(rim), sheen: w(sheen), accent: accent() }
     } else {
         Glass { dark, base: c(0xF7F7F9), solid: Color32::WHITE, surf: k(13), hov: k(24), text: c(0x17161A), weak: c(0x504E58), line: k(23), rim: w(235), sheen: w(90), accent: accent() }
     }

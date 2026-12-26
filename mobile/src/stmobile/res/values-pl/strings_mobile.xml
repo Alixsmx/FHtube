@@ -368,7 +368,7 @@
     <string name="mobile_cast_direct_load_failed">Nie udało się przygotować filmu do przesyłania bezpośredniego</string>
     <string name="mobile_cast_direct_no_wifi">Przesyłanie bezpośrednie wymaga telefonu i telewizora w tej samej sieci Wi-Fi</string>
     <string name="mobile_cast_link_code">Połącz kodem TV</string>
-    <string name="mobile_cast_link_code_subtitle">Działa z YouTube i SmartTube TV</string>
+    <string name="mobile_cast_link_code_subtitle">Działa z YouTube i FHTube na TV i komputerze</string>
     <string name="mobile_cast_code_hint">12-cyfrowy kod</string>
     <string name="mobile_cast_code_title">Połącz TV</string>
     <string name="mobile_cast_code_app_label">Aplikacja TV</string>
@@ -876,4 +876,14 @@
     <string name="mobile_incognito_turn_off">Wyłącz incognito</string>
     <string name="mobile_incognito_sub">Odtwarzanie i wyszukiwania nie są zapisywane</string>
     <string name="mobile_incognito_summary">To, co oglądasz, odtwarzasz i wyszukujesz, nie jest zapisywane na tym telefonie ani na koncie, dopóki tego nie wyłączysz</string>
+    <string name="fhtube_devices">Twoje urządzenia</string>
+    <string name="fhtube_devices_summary">FHTube na komputerze i telewizorze</string>
+    <string name="fhtube_devices_link">Połączenie</string>
+    <string name="fhtube_devices_code">Ten telefon jako pilot do FHTube na komputerze lub telewizorze</string>
+    <string name="fhtube_devices_code_note">Kod znajdziesz na komputerze w Ty › Twoje urządzenia, a na telewizorze w Ustawienia › Konto i telefon.</string>
+    <string name="fhtube_devices_get">Pobierz FHTube</string>
+    <string name="fhtube_devices_pc">FHTube na Windows</string>
+    <string name="fhtube_devices_tv">FHTube na Android TV i Google TV</string>
+    <string name="fhtube_devices_send">Wyślij link na to urządzenie</string>
+    <string name="fhtube_devices_same">Zaloguj się wszędzie tym samym kontem: subskrypcje, playlisty, „Do obejrzenia”, polubienia i historia są takie same na każdym urządzeniu, a film rusza tam, gdzie go przerwano.</string>
 </resources>

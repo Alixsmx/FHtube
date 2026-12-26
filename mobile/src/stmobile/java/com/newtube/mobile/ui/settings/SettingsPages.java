@@ -61,6 +61,7 @@ public final class SettingsPages {
     public static final String SMART_OFFLINE = "smart_offline"; // MEETUBE(issue #301)
     public static final String NOTIFICATIONS = "notifications";
     public static final String DISCORD = "discord"; // MEETUBE(discord)
+    public static final String DEVICES = "devices"; // FHTUBE
     public static final String BACKUP = "backup";
     public static final String STORAGE = "storage";
     public static final String BATTERY = "battery";
@@ -141,6 +142,8 @@ public final class SettingsPages {
                 return NotificationPages.notifications(context);
             case DISCORD:
                 return DiscordPages.discord(context);
+            case DEVICES:
+                return devices(context);
             case BACKUP:
                 return AppPages.backup(context);
             case STORAGE:
@@ -196,6 +199,8 @@ public final class SettingsPages {
                 null, DEARROW).summary(() -> PlayerPages.deArrowSummary(context)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_other)));
+        rows.add(SettingsRow.page(R.drawable.ic_settings_tv, context.getString(R.string.fhtube_devices),
+                context.getString(R.string.fhtube_devices_summary), DEVICES));
         if (com.newtube.mobile.ui.party.Party.READY) rows.add(SettingsRow.action(R.drawable.ic_about_groups, context.getString(R.string.party_title), null,
                 page -> com.newtube.mobile.ui.party.PartySheet.show(page.requireContext())));
         rows.add(SettingsRow.page(R.drawable.ic_settings_backup, context.getString(R.string.mobile_settings_backup),
@@ -238,6 +243,29 @@ public final class SettingsPages {
 
     private static String versionLine(Context context) {
         return context.getString(R.string.app_name) + " " + AppInfoHelpers.getAppVersionName(context);
+    }
+
+    /** FHTUBE: the other FHTubes, on the computer and the TV: linking them, getting them, and what they share. */
+    private static Page devices(Context context) {
+        List<SettingsRow> rows = new ArrayList<>();
+        rows.add(SettingsRow.header(context.getString(R.string.fhtube_devices_link)));
+        rows.add(icon(R.drawable.ic_mobile_cast, SettingsRow.action(context.getString(R.string.mobile_cast_link_code),
+                context.getString(R.string.fhtube_devices_code), page -> com.newtube.mobile.casting.CastPickerLauncher.open(page.requireActivity(), com.newtube.mobile.casting.CastPickerLauncher::presentPlain))));
+        rows.add(SettingsRow.note(context.getString(R.string.fhtube_devices_code_note)));
+        rows.add(SettingsRow.header(context.getString(R.string.fhtube_devices_get)));
+        String files = context.getString(R.string.mobile_about_repo_url) + "/releases/latest";
+        rows.add(icon(R.drawable.ic_settings_general, SettingsRow.action(context.getString(R.string.fhtube_devices_pc),
+                context.getString(R.string.fhtube_devices_send), page -> send(page.requireContext(), files + "/download/FHTube-Windows-instalator.exe"))));
+        rows.add(icon(R.drawable.ic_settings_tv, SettingsRow.action(context.getString(R.string.fhtube_devices_tv),
+                context.getString(R.string.fhtube_devices_send), page -> send(page.requireContext(), files + "/download/FHTube-TV.apk"))));
+        rows.add(SettingsRow.note(context.getString(R.string.fhtube_devices_same)));
+        return new Page(context.getString(R.string.fhtube_devices), rows);
+    }
+
+    /** A download's address to one's own computer or TV: by a message, a mail, Quick Share… */
+    private static void send(Context context, String address) {
+        context.startActivity(android.content.Intent.createChooser(new android.content.Intent(android.content.Intent.ACTION_SEND)
+                .setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, address), null));
     }
 
     private static Page about(Context context) {

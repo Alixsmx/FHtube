@@ -96,7 +96,7 @@ $meta.packages | Where-Object { $_.source -and $used[$_.id] } | Sort-Object name
     Get-ChildItem $dir, "$dir\fonts" -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(licen[cs]e|copying|notice|unlicense)' -or $_.FullName -like '*\fonts\*.txt' } | ForEach-Object { Get-Content $_.FullName -Raw -Encoding UTF8 }
 } | Out-File "$app\licenses\rust-crates.txt" -Encoding utf8
 
-$zip = "$dist\FHTube-$version-windows-x64.zip"
+$zip = "$dist\FHTube-Windows-bez-instalacji.zip"
 Compress-Archive $app $zip
 
 $iscc = @((Get-Command iscc -ErrorAction SilentlyContinue).Source, "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1

@@ -272,7 +272,7 @@ fn shelf(ui: &mut Ui, g: &Glass, i: usize, s: &Shelf, whole: bool, look: &Look, 
             let h = pic_height(&s.items, w);
             for items in s.items.chunks(n) {
                 ui.horizontal_top(|ui| {
-                    ui.spacing_mut().item_spacing.x = CARD_GAP;
+                    ui.spacing_mut().item_spacing.x = card_gap();
                     for item in items {
                         card(ui, g, item, w, h, look, acts);
                     }
@@ -390,7 +390,7 @@ fn bones(ui: &mut Ui, g: &Glass, rows: bool) {
         let (r, _) = ui.allocate_exact_size(vec2(full, w + TEXT + 62.0), Sense::hover());
         bone(ui, g, Rect::from_min_size(r.min + vec2(0.0, 6.0), vec2(180.0, 20.0)), 6.0);
         for i in 0..n {
-            let at = r.min + vec2(i as f32 * (w + CARD_GAP), 38.0);
+            let at = r.min + vec2(i as f32 * (w + card_gap()), 38.0);
             bone(ui, g, Rect::from_min_size(at, vec2(w, w)), glass::radius());
             bone(ui, g, Rect::from_min_size(at + vec2(0.0, w + 13.0), vec2(w * 0.7, 13.0)), 5.0);
         }

@@ -123,7 +123,8 @@ impl App {
         if !shift && frames != 0.0 && p.paused() {
             p.step(frames);
         }
-        let by = 5.0 * (n(Key::ArrowRight) - n(Key::ArrowLeft)) + 10.0 * (n(Key::L) - n(Key::J));
+        let step = f64::from(self.settings.step.clamp(1, 60));
+        let by = step * (n(Key::ArrowRight) - n(Key::ArrowLeft)) + 2.0 * step * (n(Key::L) - n(Key::J));
         let dur = p.duration();
         let tenth = [Key::Num0, Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9].into_iter().position(tap).map(|i| dur * i as f64 / 10.0);
         let to = tenth.or(tap(Key::Home).then_some(0.0)).or(tap(Key::End).then_some(dur - 0.5)).filter(|_| dur > 0.0);
@@ -266,7 +267,7 @@ impl App {
         let Some(n) = self.normal.filter(|_| self.now.is_some()) else { return };
         let send = |cmds: Vec<Cmd>| cmds.into_iter().for_each(|c| self.ctx.send_viewport_cmd(c));
         if self.pip {
-            send(vec![Cmd::WindowLevel(WindowLevel::Normal), Cmd::Decorations(true), Cmd::InnerSize(n.size), Cmd::OuterPosition(n.at), Cmd::MinInnerSize(MIN)]);
+            send(vec![Cmd::WindowLevel(if self.settings.on_top { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal }), Cmd::Decorations(true), Cmd::InnerSize(n.size), Cmd::OuterPosition(n.at), Cmd::MinInnerSize(MIN)]);
             if n.maximized {
                 send(vec![Cmd::Maximized(true)]);
             }

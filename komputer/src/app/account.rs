@@ -189,7 +189,12 @@ impl App {
         let lit = ui.ctx().animate_bool(id, resp.hovered());
         ui.painter().add(typing::ring(dot.center(), turn, lit));
         let mut out = false;
-        egui::Popup::menu(&resp).show(|ui| {
+        // A click leads to the profile; the menu is on the right button.
+        if resp.clicked() {
+            self.tune.on = false;
+            self.go(Page::You);
+        }
+        egui::Popup::context_menu(&resp).show(|ui| {
             if let Some(a) = &self.account {
                 ui.label(RichText::new(&a.name).font(glass::semibold(15.0)).color(g.text));
                 if !a.handle.is_empty() {

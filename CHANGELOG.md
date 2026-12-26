@@ -1,5 +1,14 @@
 # Zmiany w FHTube
 
+## 1.5.0
+
+- **Jedno konto na wszystkich urządzeniach:** nowa strona „Ty” na komputerze i telewizorze: konto, historia, playlisty i kanały, a zaczęty film otwiera się tam, gdzie go przerwano
+- **Linki YouTube w FHTube na komputerze:** ustaw FHTube jako domyślną, a linki YouTube otworzą się w niej. Wszystkie inne trafią jak dotąd do przeglądarki
+- **Nowy wygląd i animacje:** animowany start, płynne przejścia między stronami, ruchome tła (zorza, gwiazdy, śnieg, bąbelki), odcienie motywu i efekty kart
+- **Dużo nowych ustawień na PC i TV:** układ paska bocznego, strona startowa, zegar, karty, rogi, kafelki, autostart i okno zawsze na wierzchu
+- **Replay od nowa na komputerze:** płynne przewijanie, więcej slajdów, quiz, karta widza i konfetti. Na telefonie i telewizorze jest płynniejszy
+- **Telefon jako pilot:** Ustawienia > Twoje urządzenia łączą telefon z komputerem i telewizorem
+
 ## 1.4.0
 
 - **FHTube na telewizor:** osobna aplikacja na Android TV i Google TV, obsługiwana pilotem, z Replay, Incognito, wyłącznikiem czasowym i muzyką FHTune

@@ -997,4 +997,14 @@
     <string name="mobile_incognito_turn_off">Turn off incognito</string>
     <string name="mobile_incognito_sub">Plays and searches aren\'t saved</string>
     <string name="mobile_incognito_summary">What you watch, play and search isn\'t saved, on this phone or on your account, until you turn it off</string>
+    <string name="fhtube_devices">Your devices</string>
+    <string name="fhtube_devices_summary">FHTube on the computer and the TV</string>
+    <string name="fhtube_devices_link">Connection</string>
+    <string name="fhtube_devices_code">This phone as the remote of FHTube on the computer or the TV</string>
+    <string name="fhtube_devices_code_note">You find the code on the computer under You › Your devices, and on the TV in Settings › Account and phone.</string>
+    <string name="fhtube_devices_get">Get FHTube</string>
+    <string name="fhtube_devices_pc">FHTube for Windows</string>
+    <string name="fhtube_devices_tv">FHTube for Android TV and Google TV</string>
+    <string name="fhtube_devices_send">Send the link to that device</string>
+    <string name="fhtube_devices_same">Sign in with the same account everywhere: subscriptions, playlists, Watch later, likes and history are the same on every device, and a video goes on where you stopped.</string>
 </resources>

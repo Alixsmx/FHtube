@@ -50,6 +50,8 @@ import { ownerIs, ownKey, prefs, setPref, Shortcut, ShortcutTarget } from './api
 import { forgetRecentSearches } from './api/suggest.js';
 import { takeOldPins, takeOldSignIn } from './api/oldapp.js';
 import { hasReplay, openReplay } from './api/replay.js';
+import { applyIntro, applyMotion, applySky } from './ui/effects.js';
+import { ProfileView, YouCard } from './views/profile.js';
 import { checkAgain, checkVersion, meetuneHere, meetuneNow } from './api/update.js';
 import { bindable, passShortcutKeys, PLAYER, releaseKeys, runsOver, SCREENS, shortcutAt } from './api/shortcuts.js';
 import { forgetSaves, restOn, run, Subscribe, watchInfo } from './api/watch.js';
@@ -148,6 +150,7 @@ var RAIL: RailItem[] = [
     { id: 'home', label: tr('Home'), icon: 'home' },
     { id: 'shorts', label: named.shorts || tr('Shorts'), icon: 'shorts', opens: openShorts },
     { id: 'subscriptions', label: tr('Subscriptions'), icon: 'subscriptions' },
+    { id: 'you', label: tr('You'), icon: 'person' },
     { id: 'library', label: BROWSE.library.label, icon: 'library' },
     { id: 'history', label: YOURS.history.label, icon: 'history' },
     { id: 'later', label: YOURS.later.label, icon: 'bookmark' },
@@ -156,7 +159,7 @@ var RAIL: RailItem[] = [
     { id: 'gaming', label: BROWSE.gaming.label, icon: 'gaming', divider: true, later: true },
     { id: 'replay', label: 'Replay', icon: 'replaystory', opens: tellReplay },
     { id: 'trending', label: tr('Trending'), icon: 'trending' },
-    { id: 'podcasts', label: BROWSE.podcasts.label, icon: 'podcasts' },
+    { id: 'podcasts', label: BROWSE.podcasts.label, icon: 'podcasts', later: true },
     { id: 'music', label: BROWSE.music.label, icon: 'music', later: true },
     { id: 'movies', label: BROWSE.movies.label, icon: 'movies' },
     { id: 'sports', label: BROWSE.sports.label, icon: 'sports', later: true },
@@ -733,6 +736,7 @@ function section(id: string): Screen {
                 }) :
             id === 'library' ? new LibraryView(yourFeed(id, function () { return page({ browseId: browse.browseId }); }, false, function () { return Promise.resolve(shelved(localLibrary())); }),
                 feedTexts(tr('your library'), tr('Nothing in your library yet.')), openTile, feedOptions(id, { tiles: 'other' })) :
+            id === 'you' ? new ProfileView(youCards(), function () { return me ? { name: me.name, handle: me.handle, picture: me.picture ? sized(me.picture, ACCOUNT_PICTURE_PX) : '' } : null; }) :
             // YouTube's charts, as Trending is no more (api/charts.ts)
             id === 'trending' ? feedSection(id, trending, tr('Trending'), tr('Nothing in {1} yet.', tr('Trending')), { tiles: 'topics' }) :
             // (what the TV itself holds: no account and no line needed)
@@ -757,13 +761,13 @@ function section(id: string): Screen {
         // (its rows are cut off at the rail's edge: themes/youtube.css)
         if (id !== 'search') {
             toggleClass(sections[id].el, 'by-section', true);
-            // (Settings lays out no tiles: never laid otherwise)
-            sections[id].besideRail = id !== 'settings';
+            // (Settings and the profile lay out no tiles: never laid otherwise)
+            sections[id].besideRail = id !== 'settings' && id !== 'you';
             sections[id].hasBar = id === 'home' || !!browse && id !== 'library';
         }
         stage.appendChild(sections[id].el);
         // (the layout it is made for; Settings lays out no tiles: none, never laid otherwise)
-        if (id !== 'settings') {
+        if (id !== 'settings' && id !== 'you') {
             sections[id].laid = layoutOf(sections[id]);
         }
         // (made anew for another layout: its fresh rows at once, as at the start: dropAnew)
@@ -1199,7 +1203,14 @@ function switchSection(id: string, rest?: boolean, quiet?: boolean): void {
     if (id === 'search') {
         (sections[id] as SearchView).enter(!quiet && !pages.length);
     }
+    var comes = screen().el;
+    toggleClass(comes, 'by-section--comes', false);
     bring(screen(), rest);
+    // (its animation from the start, however soon it comes again: Settings › Effects and motion)
+    if (prefs().turn !== 'off' && !quiet) {
+        void comes.offsetWidth;
+        toggleClass(comes, 'by-section--comes', true);
+    }
     // Its focus as the rail's: none while the rail has it (a section shown by resting on its entry)
     updateMenu();
     // (Settings › Add-ons › AiSList: a newer list looked for once the hour has passed, half a minute from here)
@@ -1908,6 +1919,9 @@ function knowAccount(): void {
 
 /** Tells the logo the current account and its picture's address (ui/logo.ts: Settings' "Your YouTube avatar") */
 function logoAccount(): void {
+    if (sections.you) {
+        (sections.you as ProfileView).refreshCards();
+    }
     setLogoAccount(me ? { key: me.key, url: me.picture ? sized(me.picture, ACCOUNT_PICTURE_PX) : '' } : null);
 }
 
@@ -1978,6 +1992,36 @@ function restartApp(): void {
     stopListening();
     releaseKeys();
     window.location.reload();
+}
+
+/** The profile's cards (the sidebar's You) */
+function youCards(): YouCard[] {
+    var signed = function (): boolean { return !!me; };
+    var to = function (id: string): () => void {
+        return function () { switchSection(id); };
+    };
+    return [
+        { icon: 'person', label: tr('Your channel'), act: function () { if (me) { openOwnChannel(me); } }, shown: signed },
+        { icon: 'person', label: tr('Switch account'), note: function () { return me ? me.name : tr('Sign in with a code'); }, act: openAccounts },
+        { icon: 'history', label: tr('History'), note: function () { return tr('Also from your phone and computer'); }, act: to('history') },
+        { icon: 'bookmark', label: tr('Watch later'), act: to('later') },
+        { icon: 'playlist', label: tr('Playlists'), act: to('playlists') },
+        { icon: 'liked', label: tr('Liked videos'), act: function () { openPage({ browseId: 'VLLL' }); }, shown: signed },
+        { icon: 'subscriptions', label: tr('Subscriptions'), act: to('subscriptions') },
+        { icon: 'download', label: tr('Downloads'), act: to('downloads'), shown: hasDownloads },
+        { icon: 'replaystory', label: 'Replay', act: tellReplay, shown: hasReplay },
+        { icon: 'eyeoff', label: tr('Incognito'), note: function () { return prefs().incognito ? tr('On') : tr('Off'); }, act: function () {
+            setPref('incognito', !prefs().incognito);
+            toast(prefs().incognito ? tr('Incognito is on: videos and searches are not saved') : tr('Incognito is off'), 'check');
+        } },
+        // (each OK a longer one, then off)
+        { icon: 'pausecircle', label: tr('Sleep timer'), note: function () { return sleepAt ? tr('{1} minutes', Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000))) : tr('Off'); }, act: function () {
+            var left = sleepAt ? (sleepAt - Date.now()) / 60000 : 0;
+            sleepIn([15, 30, 60, 90, 120].filter(function (min) { return min > left + 1; })[0] || 0);
+        } },
+        { icon: 'remote', label: tr('Link a phone'), note: function () { return tr('Settings › Account & phone'); }, act: to('settings') },
+        { icon: 'settings', label: tr('Settings'), act: to('settings') }
+    ];
 }
 
 /** The sleep timer (the logo's menu): when the video pauses (0: off). Not kept: a start of the app has none */
@@ -4280,3 +4324,8 @@ function prepareSections(ids: string[]): void {
     }
     after();
 }
+
+// Settings › Effects and motion
+applyMotion();
+applySky(function () { return own.busy || tv.busy; });
+applyIntro();

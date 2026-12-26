@@ -38,9 +38,27 @@ if str(dist) == "-":
     sys.exit()
 
 
+def released(file):
+    if not (dist / file).is_file():
+        sys.exit(f"dist: brak {file}")
+    return f"{REPO}/releases/download/v{name}/{file}"
+
+
+# Stałe nazwy: github.com/…/releases/latest/download/<nazwa> zawsze prowadzi do najnowszej wersji.
+def name_as(old, new):
+    if (dist / old).is_file():
+        (dist / old).rename(dist / new)
+
+
+for abi, new in (("universal", "FHTube-telefon"), ("arm64-v8a", "FHTube-telefon-arm64-v8a"), ("armeabi-v7a", "FHTube-telefon-armeabi-v7a"), ("x86", "FHTube-telefon-x86")):
+    name_as(f"FHTube_{name}_{abi}.apk", f"{new}.apk")
+name_as(f"FHTubeTV_{name}.apk", "FHTube-TV.apk")
+name_as(f"FHTuneTV_{tune}.apk", "FHTube-TV-muzyka.apk")
+
+
 def apk(abi):
-    file = dist / f"FHTube_{name}_{abi}.apk"
-    return [f"{REPO}/releases/download/v{name}/{file.name}"], file.stat().st_size
+    file = "FHTube-telefon.apk" if abi == "universal" else f"FHTube-telefon-{abi}.apk"
+    return [released(file)], (dist / file).stat().st_size
 
 
 package = {}
@@ -50,26 +68,32 @@ for abi in ("arm64-v8a", "armeabi-v7a", "x86"):
 notes = {v: {"versionCode": code(v), "changelog": [line.replace("**", "") for line in changes[v]]} for v in list(changes)[:4]}
 
 
-def released(file):
-    if not (dist / file).is_file():
-        sys.exit(f"dist: brak {file}")
-    return f"{REPO}/releases/download/v{name}/{file}"
-
-
 def write(file, data):
     (dist / file).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-tv, music = released(f"FHTubeTV_{name}.apk"), released(f"FHTuneTV_{tune}.apk")
-setup, portable = f"FHTube-{name}-windows-x64-setup.exe", released(f"FHTube-{name}-windows-x64.zip")
+tv, music = released("FHTube-TV.apk"), released("FHTube-TV-muzyka.apk")
+setup, portable = "FHTube-Windows-instalator.exe", released("FHTube-Windows-bez-instalacji.zip")
 write("fhtube.json", {"package": package, **notes})
 write("fhtube-tv.json", {"package": {"downloadUrl": tv, "downloadUrl_standard": tv, "meetuneVersion": tune, "downloadUrl_meetune": music}, **notes})
 write("fhtube-pc.json", {"version": name, "changelog": notes[name]["changelog"],
                          "windows": {"url": released(setup), "sha256": hashlib.sha256((dist / setup).read_bytes()).hexdigest()}})
 
-link = f"{REPO}/releases/download/v{name}/FHTube_{name}_"
+
+
+def row(what, file, who):
+    return f"| **{what}** | [⬇️ {file}]({released(file)}) | {who}, {(dist / file).stat().st_size / 1e6:.0f} MB |"
+
+
 pathlib.Path("opis.md").write_text("\n".join([
-    f"### ⬇️ [Telefon]({link}universal.apk) · [Telewizor]({tv}) · [Windows]({released(setup)})", "",
+    "| Urządzenie | Pobierz | |", "| :-- | :-- | :-- |",
+    row("Telefon", "FHTube-telefon.apk", "Android 7 lub nowszy"),
+    row("Telewizor", "FHTube-TV.apk", "Android TV i Google TV"),
+    row("Komputer", setup, "Windows 10 i 11"), "",
     *(f"- {line}" for line in changes[name]), "",
-    f"Windows bez instalowania: [zip]({portable}) · Muzyka na telewizor: [FHTune TV]({music})", "",
-    f"Mniejsze pliki: [nowe telefony]({link}arm64-v8a.apk) · [starsze telefony]({link}armeabi-v7a.apk) · [x86]({link}x86.apk)", ""]), encoding="utf-8")
+    "<details><summary>Inne pliki</summary>", "",
+    f"- [Windows bez instalowania]({portable}): rozpakuj i uruchom `fhtube.exe`",
+    f"- [Muzyka na telewizor]({music}): FHTube TV pobierze ją też sam",
+    *(f"- [Telefon, mniejszy plik: {abi}]({apk(abi)[0][0]})" for abi in ("arm64-v8a", "armeabi-v7a", "x86")), "",
+    "</details>", "",
+    "Windows pokazuje „System Windows ochronił ten komputer”? To dlatego, że program nie ma płatnego podpisu cyfrowego. Kliknij „Więcej informacji”, potem „Uruchom mimo to”.", ""]), encoding="utf-8")

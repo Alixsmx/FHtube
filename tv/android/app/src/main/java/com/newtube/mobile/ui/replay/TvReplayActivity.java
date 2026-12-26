@@ -73,6 +73,7 @@ public final class TvReplayActivity extends Activity implements StoryView.Listen
         story = new StoryView(this, Slides.of(replay), Typeface.createFromAsset(getAssets(), "replay/bold.ttf"),
                 Typeface.createFromAsset(getAssets(), "replay/medium.ttf"), this, this);
         setContentView(story);
+        story.sides(replay.channels);
         for (Replay.Channel c : replay.channels.subList(0, Math.min(12, replay.channels.size()))) get(c.cover);
         fullScreen();
     }

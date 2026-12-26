@@ -32,24 +32,32 @@ mod extras;
 mod fhtune;
 mod fhtune_look;
 mod fhtune_ui;
+mod motion;
 mod player;
 mod queue;
 mod remote;
 mod replay;
 mod seekhead;
+mod settings;
 mod shorts;
 mod sound;
 mod typing;
 #[cfg(windows)]
 mod voice;
 mod watch;
+mod you;
 
 const TOPICS: [&str; 8] = ["Music", "Gaming", "News", "Live", "Sports", "Podcasts", "Comedy", "Tech"];
 const FOR_YOU: &str = "For you";
 /// Between cards.
-const CARD_GAP: f32 = 24.0;
+fn card_gap() -> f32 {
+    glass::tune().gap
+}
 /// Under a card's picture.
-const CARD_TEXT: f32 = 74.0;
+fn card_text() -> f32 {
+    let t = glass::tune();
+    34.0 + 20.0 * t.lines as f32 + if t.byline { 0.0 } else { -20.0 }
+}
 /// From a panel's sides to what is in it.
 const PAD: f32 = 24.0;
 /// The rail with its names.
@@ -76,6 +84,8 @@ enum Page {
     Saved,
     History,
     Replay,
+    /// The profile.
+    You,
     /// The videos kept as files.
     Downloads,
     /// One of the account's lists: its name, and what YouTube calls it.
@@ -87,6 +97,10 @@ enum Page {
 enum Msg {
     List { key: u64, append: bool, page: anyhow::Result<yt::Page> },
     Shorts { key: u64, page: anyhow::Result<yt::Page> },
+    /// A part of the profile page.
+    You(you::Part, anyhow::Result<Vec<Video>>),
+    /// Where the video of this id tells YouTube how far it was watched.
+    Track(String, Option<yt::Track>),
     /// The history Replay tells.
     Replay(anyhow::Result<Vec<Video>>),
     /// The account's Home, and its topics.
@@ -176,11 +190,14 @@ struct Now {
     chapters: Vec<Chapter>,
     /// The seek bar's frames: asked for when it is first pointed at.
     board: Option<Option<Board>>,
+    /// YouTube is told through this how far it was watched, and was told up to here.
+    track: Option<yt::Track>,
+    told: f64,
 }
 
 impl Now {
     fn new(video: Video) -> Self {
-        Self { video, height: 0, picked: None, segments: Vec::new(), skipped: HashSet::new(), toast: None, ended: false, wash: None, logged: false, took: None, chapters: Vec::new(), board: None }
+        Self { video, height: 0, picked: None, segments: Vec::new(), skipped: HashSet::new(), toast: None, ended: false, wash: None, logged: false, took: None, chapters: Vec::new(), board: None, track: None, told: 0.0 }
     }
 }
 
@@ -199,6 +216,26 @@ struct Settings {
     sponsorblock: bool,
     /// Nothing watched or searched is kept, or told to YouTube, until it is off again.
     incognito: bool,
+    /// YouTube is told how far a video was watched, for the other devices.
+    tell_place: bool,
+    /// The place in `START`: the page the app opens on.
+    start: usize,
+    /// The rail's pages in order, and whether each shows; those not named follow.
+    rail: Vec<(String, bool)>,
+    rail_right: bool,
+    /// A clock at the top: 0 none, 1 of 24 hours, 2 of 12.
+    clock: usize,
+    lately: bool,
+    home_shorts: bool,
+    topics: bool,
+    comments: bool,
+    /// Seconds the arrows go; J and L twice that.
+    step: u8,
+    on_top: bool,
+    /// A video stops when the window is minimised.
+    pause_hidden: bool,
+    /// A YouTube link that was copied is offered when the window comes to the front.
+    clipboard: bool,
     captions: bool,
     /// The captions last picked, by name.
     caption: String,
@@ -229,7 +266,7 @@ struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { language: String::new(), volume: 100.0, muted: false, speed: 1.0, max_height: 1080, autoplay: true, next_delay: 10, sponsorblock: true, incognito: false, captions: false, caption: String::new(), theme: 0, accent: glass::DEFAULT_ACCENT, cinema: false, accent_from_video: true, rail_open: false, mini_corner: 3, card_glow: true, preview: true, search_glow: true, ambient: true, ambient_speed: 1, look: Default::default(), sound: Default::default() }
+        Self { language: String::new(), volume: 100.0, muted: false, speed: 1.0, max_height: 1080, autoplay: true, next_delay: 10, sponsorblock: true, incognito: false, tell_place: true, start: 0, rail: Vec::new(), rail_right: false, clock: 1, lately: true, home_shorts: true, topics: true, comments: true, step: 5, on_top: false, pause_hidden: false, clipboard: true, captions: false, caption: String::new(), theme: 0, accent: glass::DEFAULT_ACCENT, cinema: false, accent_from_video: true, rail_open: false, mini_corner: 3, card_glow: true, preview: true, search_glow: true, ambient: true, ambient_speed: 1, look: Default::default(), sound: Default::default() }
     }
 }
 
@@ -289,6 +326,17 @@ pub struct App {
     pointer_moved: f64,
     history: Vec<Video>,
     replay_story: replay::Replay,
+    you: you::You,
+    /// When the opening began; negative before its first frame, none once it is over.
+    intro: Option<f64>,
+    /// The page shown, since when, how deep it is, and the way it came.
+    turned: Option<(Page, f64, usize, f32)>,
+    /// The link last seen on the clipboard.
+    copied: String,
+    /// Since when it is offered.
+    offer: Option<f64>,
+    /// The window was minimised.
+    hidden: bool,
     saved: Vec<Video>,
     /// The channels pinned to the rail, in its order, as a video of each.
     glide: extras::Glide,
@@ -357,6 +405,12 @@ impl App {
             async move { yt.keep_session().await }
         });
         let chip = if history.is_empty() && !yt.session.signed_in() { TOPICS[0] } else { FOR_YOU }.to_owned();
+        let link = std::env::args().nth(1).filter(|_| !cfg!(test));
+        let quiet = link.as_deref() == Some(crate::links::QUIET);
+        let first = match link.filter(|_| !quiet) {
+            Some(a) => Some(asked_for(&a)),
+            None => settings::start_page(settings.start, yt.session.signed_in()),
+        };
         let mut app = Self {
             yt,
             ctx,
@@ -364,7 +418,7 @@ impl App {
             tx,
             rx,
             // `fhtube <link or id>` opens that video, channel or playlist; other words are searched for.
-            pages: std::iter::once(Page::Home).chain(std::env::args().nth(1).map(|a| linked(&a).unwrap_or_else(|| browse::target(&a)))).collect(),
+            pages: std::iter::once(Page::Home).chain(first).collect(),
             query: String::new(),
             chip,
             list: List::default(),
@@ -403,6 +457,12 @@ impl App {
             pointer_moved: 0.0,
             history,
             replay_story: Default::default(),
+            you: Default::default(),
+            intro: (!cfg!(test) && !quiet).then_some(-1.0),
+            turned: None,
+            copied: String::new(),
+            offer: None,
+            hidden: false,
             saved,
             glide: Default::default(),
             hz: 60.0,
@@ -437,11 +497,19 @@ impl App {
         };
         if !cfg!(test) {
             app.watch_updates();
+            #[cfg(windows)]
+            std::thread::spawn(crate::links::note_browser);
             app.wait_for_phones();
         }
         app.apply_look();
         app.apply_fonts();
         app.apply_thumb();
+        if app.settings.on_top {
+            app.stay_on_top();
+        }
+        if quiet {
+            app.ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         // Closed in full screen, the window is restored to it.
         app.ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
         if app.signed_in() {
@@ -560,7 +628,7 @@ impl App {
             }
             Page::Feed(_, id) => {
                 self.list.browse = true;
-                self.spawn(async move { Msg::List { key, append: false, page: yt.feed(id).await } });
+                self.spawn(async move { Msg::List { key, append: false, page: if id == you::PLAYLISTS { yt.shelf(id).await } else { yt.feed(id).await } } });
             }
             Page::Home if self.chip == FOR_YOU => {
                 let seeds: Vec<String> = self.history.iter().take(4).map(|v| v.id.clone()).collect();
@@ -638,7 +706,7 @@ impl App {
         let sent = self.remote.at.take().filter(|s| s.0 == video.id && at == 0.0).map_or(at, |s| s.1);
         let at = if sent > 0.0 { sent } else { at };
         // Where it was left needs no more than the keyframe before it.
-        let (at, exact) = if at > 0.0 { (at, true) } else { (self.resume_at(&video.id), false) };
+        let (at, exact) = if at > 0.0 { (at, true) } else { (self.resume_at(&video.id).max(if self.left.iter().any(|l| l.is(&video.id)) { 0.0 } else { elsewhere(video) }), false) };
         let Some((_, Ok(streams))) = self.streams.get(&video.id) else { return };
         let audio = self.audio_url(&video.id, streams).to_owned();
         let Some(Ok(player)) = &mut self.player else { return };
@@ -826,6 +894,12 @@ impl App {
                 Msg::Account(Err(_)) => self.session_over(),
                 Msg::Later(v) => self.later = v,
                 Msg::Replay(got) => self.told_replay(got),
+                Msg::You(part, got) => self.told_you(part, got),
+                Msg::Track(id, track) => {
+                    if let Some(n) = self.now.as_mut().filter(|n| n.video.id == id) {
+                        n.track = track;
+                    }
+                }
                 Msg::Update(u, asked) => self.found_update(u, asked),
                 Msg::Phone(c) => self.obey_phone(c),
                 Msg::Kept(key, done) => self.kept(key, done),
@@ -844,7 +918,7 @@ impl App {
             self.streams.clear();
         }
         // `fhtube <link>`, started while this window was open.
-        if let Some(page) = crate::instance::link().and_then(|l| linked(&l)) {
+        if let Some(page) = crate::instance::link().filter(|l| !l.is_empty()).map(|l| asked_for(&l)) {
             self.open_there(page);
         }
         // Its streams tell what a bare link or an old History entry doesn't.
@@ -944,6 +1018,20 @@ impl App {
         player.poll();
         if player.loaded() {
             queue::note(&mut self.left, &now.video.id, player.position(), player.duration());
+            // In the parts it was watched in: a jump begins a new one.
+            let at = player.position();
+            if let Some(track) = now.track.clone().filter(|_| self.settings.tell_place && !self.settings.incognito) {
+                if at < now.told || at > now.told + 90.0 {
+                    now.told = at;
+                } else if at >= now.told + 30.0 || (player.ended() && at > now.told + 1.0) {
+                    let (yt, from, dur) = (self.yt.clone(), std::mem::replace(&mut now.told, at), player.duration());
+                    tokio::spawn(async move {
+                        if let Err(e) = yt.watched(&track, from, at, dur).await {
+                            log::warn!("how far it was watched: {e:#}");
+                        }
+                    });
+                }
+            }
         }
         // The direct links failed: once per video, the same call's HLS takes over from there.
         if player.error.is_some()
@@ -968,10 +1056,11 @@ impl App {
             now.logged = true;
             if self.yt.session.signed_in() && !self.settings.incognito {
                 let (yt, id) = (self.yt.clone(), now.video.id.clone());
+                now.told = pos;
+                let tx = self.tx.clone();
                 tokio::spawn(async move {
-                    if let Err(e) = yt.seen(&id).await {
-                        log::warn!("history: {:#}", e);
-                    }
+                    let track = yt.seen(&id).await.inspect_err(|e| log::warn!("history: {e:#}")).ok();
+                    let _ = tx.send(Msg::Track(id, track));
                 });
             }
             log::info!("{}: {}p, decoder {}, first picture after {} ms", now.video.id, now.height, decoder, now.took.unwrap_or_default().as_millis());
@@ -1145,6 +1234,7 @@ impl App {
             }
             x += 44.0 + GAP;
         }
+        let rect = self.clock(ui, &g, rect);
         // In the middle, or as near as Back and the account at the right let it be.
         let w = 480.0f32.min(rect.right() - 60.0 - x);
         self.search_field(ui, Rect::from_min_size(pos2((rect.center().x - w / 2.0).max(x), rect.top()), vec2(w, rect.height())));
@@ -1163,13 +1253,14 @@ impl App {
             self.settings.rail_open = !self.settings.rail_open;
         }
         y += 44.0 + PAD;
-        let mut rows = vec![(icon::HOME, icon::HOME_FILL, "Home", Page::Home), (icon::SHORTS, icon::SHORTS_FILL, "Shorts", Page::Shorts)];
+        let mut rows = vec![(icon::HOME, icon::HOME_FILL, "Home", Page::Home), (icon::SHORTS, icon::SHORTS_FILL, "Shorts", Page::Shorts), (icon::YOU, icon::YOU, "You", Page::You)];
         if self.signed_in() {
             rows.extend(account::FEEDS.map(|(off, on, name, id)| (off, on, name, Page::Feed(name, id))));
         } else {
             rows.extend([(icon::BOOKMARK, icon::BOOKMARK_FILL, "Watch later", Page::Saved), (icon::HISTORY, icon::HISTORY, "History", Page::History)]);
         }
         rows.extend([(icon::DOWNLOAD, icon::DOWNLOAD, "Downloads", Page::Downloads), (icon::REPLAY, icon::REPLAY, "FH Replay", Page::Replay)]);
+        let rows = self.ordered(rows);
         for (off, on, label, target) in rows {
             let here = page == target || (target == Page::Shorts && matches!(page, Page::Short(_)));
             let row = Rect::from_min_size(pos2(rect.left(), y), vec2(rect.width(), 44.0));
@@ -1411,6 +1502,7 @@ impl eframe::App for App {
         self.pump();
         self.follow_playback();
         self.tune_follow();
+        self.mind_hidden();
         #[cfg(windows)]
         self.mind_voice();
         let ended = matches!(&self.player, Some(Ok(p)) if p.ended());
@@ -1448,6 +1540,8 @@ impl eframe::App for App {
         self.sound_panel(&ctx);
         self.keys(&ctx);
         self.overlays(&ctx);
+        self.offer_copied(&ctx);
+        queue::share(&self.left);
         // FHTune is laid out as Home is.
         let page = if self.tune.on { Page::Home } else { self.page() };
         let g = Glass::of(ui);
@@ -1484,6 +1578,10 @@ impl eframe::App for App {
         self.colour_title_bar(&ctx, frame, &g);
         let backdrop = std::mem::take(&mut self.backdrop);
         self.search_glow.frame(ui, self.settings.search_glow);
+        if !watching && !matches!(page, Page::Short(_)) {
+            self.sky(ui, &g, win);
+        }
+        let turn = self.turning(&ctx, &page);
         // Over a page's cards, but under a video and its controls.
         let video = matches!(page, Page::Watch(_) | Page::Short(_));
         if video {
@@ -1495,9 +1593,16 @@ impl eframe::App for App {
         if !cinema {
             // A small window has no room for the names beside a Short.
             let open = if watching || (win.width() < 1000.0 && matches!(page, Page::Short(_))) { 0.0 } else { opened };
-            let (rail, rest) = area.split_left_right_at_x(area.left() + egui::lerp(44.0..=RAIL_W, open));
-            bare(ui, "rail", rail, |ui| self.rail(ui, open));
-            area = rest.with_min_x(rest.left() + GAP);
+            let w = egui::lerp(44.0..=RAIL_W, open);
+            if self.settings.rail_right {
+                let (rest, rail) = area.split_left_right_at_x(area.right() - w);
+                bare(ui, "rail", rail, |ui| self.rail(ui, open));
+                area = rest.with_max_x(rest.right() - GAP);
+            } else {
+                let (rail, rest) = area.split_left_right_at_x(area.left() + w);
+                bare(ui, "rail", rail, |ui| self.rail(ui, open));
+                area = rest.with_min_x(rest.left() + GAP);
+            }
         }
         let mut side = None;
         if watching && !cinema && win.width() >= watch::SIDE_FROM {
@@ -1516,7 +1621,7 @@ impl eframe::App for App {
             self.backdrop = backdrop;
             return;
         }
-        bare(ui, "page", area, |ui| match &page {
+        turned(ui, area, turn, |ui| match &page {
             Page::Home if self.tune.on => self.tune_page(ui),
             Page::Home => self.home(ui),
             Page::Search(q) => self.search_page(ui, q),
@@ -1539,6 +1644,7 @@ impl eframe::App for App {
             Page::History => self.library(ui, false),
             Page::Downloads => self.downloads_page(ui),
             Page::Replay => self.replay_page(ui),
+            Page::You => self.you_page(ui),
             Page::Settings(part) => self.settings_page(ui, part),
         });
         if !watching && !matches!(page, Page::Short(_)) {
@@ -1558,6 +1664,7 @@ impl eframe::App for App {
             self.mini_player(&ctx);
             self.tune_pill(&ctx);
         }
+        self.intro(&ctx, win);
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
@@ -1591,6 +1698,22 @@ fn pad<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 fn bare(ui: &mut Ui, id: &str, rect: Rect, add: impl FnOnce(&mut Ui)) {
     let mut child = ui.new_child(UiBuilder::new().id_salt(id).max_rect(rect));
     child.set_clip_rect(rect.intersect(ui.clip_rect()));
+    add(&mut child);
+}
+
+/// Where another device with the account left `v`, a little before it, in seconds.
+fn elsewhere(v: &Video) -> f64 {
+    let secs = v.length.split(':').try_fold(0.0, |s, p| Some(s * 60.0 + p.parse::<f64>().ok()?)).unwrap_or(0.0);
+    if (3..=95).contains(&v.seen) && secs > 60.0 { (secs * f64::from(v.seen) / 100.0 - 5.0).max(0.0) } else { 0.0 }
+}
+
+/// The page in `rect`, on its way in: how much of it shows, and how far off it still is.
+fn turned(ui: &mut Ui, rect: Rect, (shows, off): (f32, egui::Vec2), add: impl FnOnce(&mut Ui)) {
+    let mut child = ui.new_child(UiBuilder::new().id_salt("page").max_rect(rect.translate(off)));
+    child.set_clip_rect(rect.intersect(ui.clip_rect()));
+    if shows < 1.0 {
+        child.multiply_opacity(shows);
+    }
     add(&mut child);
 }
 
@@ -1646,22 +1769,22 @@ struct Hits {
 fn grid(ui: &mut Ui, items: &[Video], saved: &[Video], hits: &mut Hits) {
     let w = ui.available_width();
     let card_w = browse::card_width(w, items);
-    let cols = ((w + CARD_GAP) / (card_w + CARD_GAP)).round() as usize;
+    let cols = ((w + card_gap()) / (card_w + card_gap())).round() as usize;
     for row in items.chunks(cols) {
         ui.horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing.x = CARD_GAP;
+            ui.spacing_mut().item_spacing.x = card_gap();
             for v in row {
                 card(ui, v, card_w, saved, hits);
             }
         });
-        ui.add_space(CARD_GAP);
+        ui.add_space(card_gap());
     }
 }
 
 fn card(ui: &mut Ui, v: &Video, w: f32, saved: &[Video], hits: &mut Hits) {
     let g = Glass::of(ui);
     let thumb_h = browse::picture_height(v.kind == Kind::Short, w);
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, thumb_h + CARD_TEXT), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, thumb_h + card_text()), Sense::click());
     if !ui.is_rect_visible(rect) {
         covers::ahead(ui, &cover(ui, v, w).0, rect);
         return;
@@ -1687,14 +1810,31 @@ fn card(ui: &mut Ui, v: &Video, w: f32, saved: &[Video], hits: &mut Hits) {
         text.add(egui::Label::new(RichText::new(&v.meta).color(g.weak).size(13.0)).truncate());
         return;
     }
+    let tune = glass::tune();
+    let over = ui.ctx().animate_bool_with_time(resp.id.with("hover"), resp.contains_pointer() && !tune.still, 0.18);
+    let pic = match tune.hover {
+        1 => pic.translate(vec2(0.0, -6.0 * over)),
+        2 => pic.expand2(pic.size() * 0.02 * over),
+        _ => pic,
+    };
     thumb(ui, v, pic, glass::radius() as u8);
+    if tune.hover == 3 && over > 0.0 {
+        ui.painter().rect_stroke(pic, glass::radius(), egui::Stroke::new(3.0, g.accent.gamma_multiply(over)), egui::StrokeKind::Outside);
+    }
+    if let Some(seen) = queue::seen(v).filter(|p| tune.progress && *p > 0.01) {
+        let bar = Rect::from_min_max(pos2(pic.left() + 8.0, pic.bottom() - 8.0), pos2(pic.right() - 8.0, pic.bottom() - 4.0));
+        ui.painter().rect_filled(bar, 2.0, Color32::from_white_alpha(80));
+        ui.painter().rect_filled(bar.with_max_x(bar.left() + bar.width() * seen.max(0.02)), 2.0, g.accent);
+    }
     let top = rect.top() + thumb_h + 12.0;
     let mut text = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_max(pos2(rect.left(), top), pos2(rect.right() - 34.0, rect.bottom()))).layout(Layout::top_down(Align::Min)));
     // Text that can be selected would take the card's clicks.
     text.style_mut().interaction.selectable_labels = false;
     text.spacing_mut().item_spacing.y = 3.0;
     text.label(title_job(&text, &v.title, 15.0, g.text));
-    browse::byline(&mut text, &g, v, hits);
+    if tune.byline {
+        browse::byline(&mut text, &g, &if tune.views { v.clone() } else { Video { meta: String::new(), ..v.clone() } }, hits);
+    }
     let dots = Rect::from_min_size(pos2(rect.right() - 30.0, top - 4.0), vec2(32.0, 32.0));
     card_menu(ui, v, saved, hits, &resp, dots);
 }
@@ -1747,9 +1887,9 @@ fn thumb(ui: &mut Ui, v: &Video, rect: Rect, radius: u8) {
     let (url, uv) = cover(ui, v, rect.width());
     let uv = if v.pic.is_empty() { uv } else { shorts::cover(ui, &url, rect) };
     let shown = browse::picture(ui, &url, uv, rect, radius);
-    if !v.length.is_empty() {
+    if !v.length.is_empty() && glass::tune().lengths {
         let galley = ui.painter().layout_no_wrap(length_text(v), glass::semibold(12.0), Color32::WHITE);
-        let badge = Rect::from_min_size(rect.right_bottom() - galley.size() - vec2(22.0, 12.0), galley.size() + vec2(16.0, 6.0));
+        let badge = Rect::from_min_size(rect.right_bottom() - galley.size() - vec2(22.0, 16.0), galley.size() + vec2(16.0, 6.0));
         let badge = if v.kind == Kind::Playlist { badge.with_min_x(badge.left() - 18.0) } else { badge };
         let part = |p: egui::Pos2| pos2((p.x - rect.left()) / rect.width(), (p.y - rect.top()) / rect.height());
         let soft = covers::soft_of(ui.ctx(), &url).map(|tex| (tex, Rect::from_min_max(part(badge.min), part(badge.max)), shown));
@@ -1763,7 +1903,7 @@ fn thumb(ui: &mut Ui, v: &Video, rect: Rect, radius: u8) {
 
 fn title_job(ui: &Ui, title: &str, size: f32, color: Color32) -> LayoutJob {
     let mut job = LayoutJob::simple(title.to_owned(), glass::semibold(size), color, ui.available_width());
-    job.wrap.max_rows = 2;
+    job.wrap.max_rows = glass::tune().lines;
     job
 }
 
@@ -1795,6 +1935,12 @@ fn short(n: u64) -> String {
     }
 }
 
+/// What a link from outside opens: a video, a channel, a playlist; else a search for it.
+fn asked_for(link: &str) -> Page {
+    let link = crate::links::ours(link).unwrap_or_else(|| link.to_owned());
+    linked(&link).unwrap_or_else(|| browse::target(&link))
+}
+
 /// The page of the video or the Short that `s` links to.
 fn linked(s: &str) -> Option<Page> {
     let v = Video { id: video_id(s)?, short: s.contains("/shorts/"), ..Default::default() };
@@ -1804,7 +1950,7 @@ fn linked(s: &str) -> Option<Page> {
 /// The video in a youtube.com or youtu.be link, or a bare id.
 fn video_id(s: &str) -> Option<String> {
     let s = s.trim();
-    let id = s.split_once("v=").map(|(_, r)| r).or_else(|| s.split_once("youtu.be/").map(|(_, r)| r)).or_else(|| s.split_once("/shorts/").map(|(_, r)| r)).unwrap_or(s);
+    let id = s.split_once("v=").map(|(_, r)| r).or_else(|| s.split_once("youtu.be/").map(|(_, r)| r)).or_else(|| ["/shorts/", "/live/", "/embed/"].iter().find_map(|m| s.split_once(m).map(|(_, r)| r))).unwrap_or(s);
     let id: String = id.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').collect();
     (id.len() == 11).then_some(id)
 }

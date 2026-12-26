@@ -825,3 +825,42 @@
 .by-app--still .by-watch-related .bd-row, .by-app--still .by-watch-dim, .by-app--still .by-comments-dim,
 .by-app--still .by-channel-banner, .by-app--still .by-channel-top { -webkit-transition: none !important; }
 .by-app--still .by-chat--faded { -webkit-transition: opacity .6s ease !important; }
+
+/* Settings › Effects and motion (src/youtube/ui/effects.ts) */
+.by-sky { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+html.by-native .by-sky { display: none !important; }
+@-webkit-keyframes by-turn-fade { from { opacity: 0; } }
+@-webkit-keyframes by-turn-rise { from { opacity: 0; -webkit-transform: translate3d(0, 26px, 0); } }
+@-webkit-keyframes by-turn-slide { from { opacity: 0; -webkit-transform: translate3d(70px, 0, 0); } }
+@-webkit-keyframes by-pulse { 50% { box-shadow: 0 0 0 4px #ff4a5c, 0 0 46px 10px rgba(255, 36, 58, .75); } }
+.by-turn-fade .by-section--comes { -webkit-animation: by-turn-fade .28s cubic-bezier(.2, .8, .2, 1); }
+.by-turn-rise .by-section--comes { -webkit-animation: by-turn-rise .32s cubic-bezier(.2, .8, .2, 1); }
+.by-turn-slide .by-section--comes { -webkit-animation: by-turn-slide .32s cubic-bezier(.2, .8, .2, 1); }
+.by-focus-glow .bd-tile--focused .bd-tile-frame { box-shadow: 0 0 0 4px #ff2b40, 0 0 34px 6px rgba(255, 36, 58, .6) !important; }
+.by-focus-pulse .bd-tile--focused .bd-tile-frame { box-shadow: 0 0 0 4px #ff2b40, 0 0 18px 2px rgba(255, 36, 58, .5) !important; -webkit-animation: by-pulse 1.8s ease-in-out infinite; }
+.by-focus-grow .bd-tile--focused .bd-tile-frame { -webkit-transform: scale(1.045); -webkit-transition: -webkit-transform .18s cubic-bezier(.2, .8, .2, 1); }
+.by-corners-none .bd-tile:not(.bd-tile--round) .bd-tile-frame, .by-corners-none .bd-tile:not(.bd-tile--round) .bd-tile-img { border-radius: 0 !important; }
+.by-corners-small .bd-tile:not(.bd-tile--round) .bd-tile-frame, .by-corners-small .bd-tile:not(.bd-tile--round) .bd-tile-img { border-radius: 6px !important; }
+.by-corners-large .bd-tile:not(.bd-tile--round) .bd-tile-frame, .by-corners-large .bd-tile:not(.bd-tile--round) .bd-tile-img { border-radius: 24px !important; }
+
+/* The profile (src/youtube/views/profile.ts) */
+.by-you { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; color: #f1f1f1; }
+.by-you-head { position: absolute; left: 140px; top: 96px; width: 1080px; height: 132px; border-radius: 28px; border: 1px solid rgba(255, 255, 255, .16); box-sizing: border-box;
+  background: -webkit-linear-gradient(left, rgba(255, 36, 58, .34), rgba(255, 255, 255, .07) 46%, rgba(255, 255, 255, .05)); }
+.by-you-picture { position: absolute; left: 22px; top: 20px; width: 90px; height: 90px; border-radius: 50%; overflow: hidden; background: #2b2b2f; font-size: 42px; line-height: 90px; text-align: center;
+  box-shadow: 0 0 0 3px #ff2b40; }
+.by-you-img { width: 90px; height: 90px; }
+.by-you-nobody { position: absolute; left: 20px; top: 20px; width: 50px; height: 50px; }
+.by-you-name { position: absolute; left: 142px; top: 28px; width: 900px; font-size: 32px; line-height: 40px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-you-handle { position: absolute; left: 142px; top: 74px; width: 900px; font-size: 18px; line-height: 26px; color: #b9b9be; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-you-grid { position: absolute; left: 134px; top: 246px; width: 1100px; }
+.by-you-card { position: relative; float: left; width: 259px; height: 92px; margin: 6px; box-sizing: border-box; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .06);
+  -webkit-transition: -webkit-transform .18s cubic-bezier(.2, .8, .2, 1), background-color .18s; }
+.by-you-card--focused { background: #f1f1f1; color: #0f0f0f; -webkit-transform: scale(1.05); }
+.by-you-mark { position: absolute; left: 16px; top: 22px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 43, 64, .22); }
+.by-you-card--focused .by-you-mark { background: #ff2b40; color: #fff; }
+.by-you-icon { position: absolute; left: 11px; top: 11px; width: 24px; height: 24px; }
+.by-you-label { position: absolute; left: 76px; right: 12px; top: 22px; font-size: 18px; line-height: 24px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-you-note { position: absolute; left: 76px; right: 12px; top: 47px; font-size: 14px; line-height: 20px; color: #a5a5ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-you-note:empty { display: none; }
+.by-you-card--focused .by-you-note { color: #55555a; }

@@ -34,6 +34,57 @@
 </head>
 <body>
 <div id="app"></div>
+<!-- The opening (Settings › Effects and motion): over the app while it starts, gone after 1.6 s or at a key -->
+<style>
+  .fh-intro { position: fixed; left: 0; top: 0; width: 1280px; height: 720px; z-index: 99; overflow: hidden; pointer-events: none; }
+  .fh-intro i { position: absolute; display: block; }
+  .fh-intro .fh-bg { left: 0; top: 0; width: 1280px; height: 720px; background: #000; -webkit-animation: fh-gone .5s 1.05s ease-in forwards; }
+  .fh-intro .fh-light { left: 140px; top: -140px; width: 1000px; height: 1000px; background: -webkit-radial-gradient(center, circle closest-side, rgba(255,36,58,.55), rgba(255,36,58,0)); -webkit-animation: fh-light .7s cubic-bezier(.1,.8,.2,1) both, fh-gone .5s 1.05s ease-in forwards; }
+  .fh-intro svg { position: absolute; left: 480px; top: 256px; width: 320px; height: 208px; -webkit-animation: fh-mark .7s cubic-bezier(.1,.8,.2,1) both, fh-leave .5s 1.05s ease-in forwards; }
+  .fh-zoom svg { -webkit-animation: fh-mark .7s cubic-bezier(.1,.8,.2,1) both, fh-zoom .55s 1s cubic-bezier(.6,0,.9,.4) forwards; }
+  .fh-rings .fh-ring { left: 540px; top: 260px; width: 200px; height: 200px; border-radius: 50%; border: 3px solid #ff2b40; box-sizing: border-box; opacity: 0; -webkit-animation: fh-ring 1.1s ease-out; }
+  .fh-curtain .fh-half { top: 0; width: 640px; height: 720px; overflow: hidden; background: #000; }
+  .fh-curtain .fh-l { left: 0; -webkit-animation: fh-l .55s 1s cubic-bezier(.7,0,.3,1) forwards; }
+  .fh-curtain .fh-r { left: 640px; -webkit-animation: fh-r .55s 1s cubic-bezier(.7,0,.3,1) forwards; }
+  .fh-curtain svg, .fh-curtain .fh-light { -webkit-animation: fh-mark .7s cubic-bezier(.1,.8,.2,1) both; }
+  .fh-curtain .fh-r svg { left: -160px; }
+  .fh-curtain .fh-r .fh-light { left: -500px; }
+  @-webkit-keyframes fh-gone { to { opacity: 0; } }
+  @-webkit-keyframes fh-light { from { opacity: 0; -webkit-transform: scale(.4); } }
+  @-webkit-keyframes fh-mark { from { opacity: 0; -webkit-transform: scale(.82); } }
+  @-webkit-keyframes fh-leave { to { opacity: 0; -webkit-transform: scale(1.1); } }
+  @-webkit-keyframes fh-zoom { to { opacity: 0; -webkit-transform: scale(9); } }
+  @-webkit-keyframes fh-ring { from { opacity: 1; -webkit-transform: scale(.6); } to { opacity: 0; -webkit-transform: scale(3.4); } }
+  @-webkit-keyframes fh-l { to { -webkit-transform: translate3d(-640px,0,0); } }
+  @-webkit-keyframes fh-r { to { -webkit-transform: translate3d(640px,0,0); } }
+</style>
+<script>
+  window.fhIntro = function (kind) {
+      if (kind === 'off') {
+          return;
+      }
+      var mark = '<svg viewBox="0.5 4.5 23 15"><path fill="#fff" d="M17.07,5.55L7.56,5.55Q6.56,5.62 6.12,6.69L0.50,19.49L4.20,17.97L6.05,13.79L9.23,13.64L10.89,11.10L7.19,11.10L8.49,8.32L15.29,8.21z M23.50,4.51L20.21,5.62L17.84,10.95L15.07,10.98L15.88,9.06L12.44,10.72L9.15,17.57L12.04,17.42L13.85,13.53L16.81,13.50L15.14,17.27L18.03,17.08z"/></svg>', light = '<i class="fh-light"></i>';
+      var el = document.createElement('div');
+      el.className = 'fh-intro fh-' + kind;
+      el.innerHTML = kind === 'curtain' ? '<i class="fh-half fh-l">' + light + mark + '</i><i class="fh-half fh-r">' + light + mark + '</i>' :
+          '<i class="fh-bg"></i>' + light + (kind === 'rings' ? [0, .12, .24].map(function (s) { return '<i class="fh-ring" style="-webkit-animation-delay:' + s + 's"></i>'; }).join('') : '') + mark;
+      document.body.appendChild(el);
+      var end = function () {
+          document.removeEventListener('keydown', end, true);
+          if (el.parentNode) {
+              el.parentNode.removeChild(el);
+          }
+      };
+      document.addEventListener('keydown', end, true);
+      setTimeout(end, 1600);
+  };
+  // (the engine of webOS TV 1.x-2.x starts without it: every frame counts there)
+  if (/Chrome\//.test(navigator.userAgent)) {
+      var chosen = 'gleam';
+      try { chosen = JSON.parse(localStorage.getItem('meetube.v1.youtube.intro')) || chosen; } catch (e) { chosen = 'gleam'; }
+      window.fhIntro(chosen);
+  }
+</script>
 <!-- A youtube.com page that API requests are sent from (src/youtube/api/youtube.ts); it loads alongside the app's script -->
 <iframe id="youtube" class="by-hidden" sandbox="allow-scripts allow-same-origin" src="https://www.youtube.com/robots.txt" onload="this.setAttribute('data-loaded', '1')"></iframe>
 <!-- webOS TV 1.x-2.x's old engine (WebKit: webOS 3 and later name their Chrome) with its early Promise: promise.js

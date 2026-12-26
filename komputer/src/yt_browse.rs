@@ -130,6 +130,11 @@ impl Yt {
         Ok((page(&r), topics(&r)))
     }
 
+    /// One of the account's pages with cards of any kind: its playlists, channels, history.
+    pub async fn shelf(&self, id: &str) -> anyhow::Result<Page> {
+        Ok(page(&self.web("browse", json!({"browseId": id})).await?))
+    }
+
     /// More of any list `browse` gave: its next page, or the same in another order.
     pub async fn browse_more(&self, token: &str) -> anyhow::Result<Page> {
         Ok(page(&self.web("browse", json!({"continuation": token})).await?))

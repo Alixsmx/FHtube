@@ -22,6 +22,8 @@ const SETTINGS: &[(&str, Parts)] = &[
         (icon::PALETTE, "Appearance", "Theme, colour, corners and cards"),
         (icon::GLOW, "Glow and motion", "Light round the window and the player, and previews"),
         (icon::SHAPES, "Icon and spinner", "The app's icon, and what turns while something loads"),
+        (icon::SLIDERS, "Home and sidebar", "What the sidebar and Home show, and the page FHTube opens on"),
+        (icon::PLAYLIST, "Cards and lists", "Spacing, titles, lengths and the watched line"),
         (icon::LANGUAGE, "Language and text", "Language, font and the size of everything"),
     ]),
     ("Videos", &[
@@ -33,6 +35,7 @@ const SETTINGS: &[(&str, Parts)] = &[
         (icon::FHTUNE, "FHTune", "Player styles, covers and lyrics"),
     ]),
     ("More", &[
+        (icon::LINK, "Links and startup", "YouTube links open in FHTube, and FHTube with Windows"),
         (icon::PHONE, "Phone", "Your phone as the remote"),
         (icon::INFO, "About", "Version, updates and licence"),
     ]),
@@ -349,14 +352,18 @@ impl App {
                 let names: Vec<&str> = chips.iter().map(String::as_str).collect();
                 let picked = chips.iter().position(|c| *c == app.chip).unwrap_or(0);
                 // The first one's word lines up with the title, not its pill.
-                sideways("chips").show(ui, |ui| {
+                if app.settings.topics {
+                    sideways("chips").show(ui, |ui| {
                     if let Some(i) = g.track(ui, &names, picked) {
                         app.chip = chips[i].clone();
                         app.reload();
                     }
                 });
-                ui.add_space(20.0);
-                if app.chip == FOR_YOU {
+                    ui.add_space(20.0);
+                }
+                if app.chip == FOR_YOU && !app.settings.lately {
+                    heading(ui, &g, FOR_YOU);
+                } else if app.chip == FOR_YOU {
                     let ppp = ui.ctx().pixels_per_point();
                     // Without the ones YouTube has no picture of any more: they don't play either.
                     let lately: Vec<_> = app.history.iter().filter(|v| !covers::missing(&v.thumb_at(row_pic(LATELY_H).x * ppp).0)).take(12).collect();
@@ -480,7 +487,7 @@ impl App {
                     }
                 } else {
                     // Shorts come in one row: under Home's first videos, and after Search's best matches.
-                    let home = page == Page::Home && !l.items.is_empty();
+                    let home = page == Page::Home && !l.items.is_empty() && self.settings.home_shorts;
                     let feed = if home { self.feed.shelf() } else { Default::default() };
                     let shorts = if home { &feed } else { &l.shorts };
                     let coming = home && shorts.items.is_empty() && self.feed.loading;
@@ -724,6 +731,9 @@ impl App {
                     "Glow and motion" => self.glow_settings(ui, &g),
                     "Icon and spinner" => self.icon_settings(ui, &g),
                     "Language and text" => self.text_settings(ui, &g),
+                    "Home and sidebar" => self.home_settings(ui, &g),
+                    "Cards and lists" => self.card_settings(ui, &g),
+                    "Links and startup" => self.link_settings(ui, &g),
                     "Playback" => self.playback_settings(ui, &g),
                     "Player" => self.player_settings(ui, &g),
                     "Sound" => self.sound_settings(ui),
@@ -768,6 +778,10 @@ impl App {
             setting(ui, g, "Skip sponsors", "Sponsors, self promotion and subscribe reminders, with SponsorBlock (sponsor.ajay.app)", 48.0, |ui| {
                 g.switch(ui, &mut self.settings.sponsorblock, "Skip sponsors");
             });
+        });
+        section(ui, g, "On the video's page", |ui| {
+            setting(ui, g, "Comments", "", 60.0, |ui| drop(g.switch(ui, &mut self.settings.comments, "Comments")));
+            setting(ui, g, "Arrows skip", "J and L skip twice as far", 230.0, |ui| super::customize::slider(ui, g, &mut self.settings.step, 1..=30, " s", "Arrows skip"));
         });
         section(ui, g, "Privacy", |ui| {
             setting(ui, g, "Incognito", "What you watch and search isn't kept here, nor told to YouTube, until you turn it off", 48.0, |ui| {
@@ -844,8 +858,8 @@ pub(super) fn sideways(id: &str) -> ScrollArea {
 
 /// How many cards at least `min` wide fit in `w`, and how wide that makes them.
 pub(super) fn columns(w: f32, min: f32) -> (usize, f32) {
-    let n = ((w + CARD_GAP) / (min + CARD_GAP)).floor().max(1.0);
-    (n as usize, (w - CARD_GAP * (n - 1.0)) / n)
+    let n = ((w + card_gap()) / (min + card_gap())).floor().max(1.0);
+    (n as usize, (w - card_gap() * (n - 1.0)) / n)
 }
 
 /// Options in a line of plain words, the picked one bright. The one picked, when it changes.
@@ -884,7 +898,7 @@ pub(super) fn strip(ui: &mut Ui, g: &Glass, id: impl std::hash::Hash + std::fmt:
     let id = ui.scope_id().with(id);
     let full = ui.available_width();
     let at: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
-    let end = (n as f32 * (w + CARD_GAP) - CARD_GAP - full).max(0.0);
+    let end = (n as f32 * (w + card_gap()) - card_gap() - full).max(0.0);
     let (bar, _) = ui.allocate_exact_size(vec2(full, 32.0), Sense::hover());
     let room = bar.width() - if end > 1.0 { 90.0 } else { 0.0 };
     let mut job = LayoutJob::simple_singleline(tr(name).to_owned(), glass::bold(20.0), g.text);
@@ -905,7 +919,7 @@ pub(super) fn strip(ui: &mut Ui, g: &Glass, id: impl std::hash::Hash + std::fmt:
             if !on {
                 paint_icon(ui, icon, r.center(), 16.0, g.weak.gamma_multiply(0.35));
             } else if g.icon_button(&mut ui.new_child(UiBuilder::new().id_salt((id, i)).max_rect(r)), icon, 32.0, false, tip).clicked() {
-                step = (1.0 - 2.0 * i as f32) * ((full + CARD_GAP) / (w + CARD_GAP)).floor().max(1.0) * (w + CARD_GAP);
+                step = (1.0 - 2.0 * i as f32) * ((full + card_gap()) / (w + card_gap())).floor().max(1.0) * (w + card_gap());
             }
         }
     }
@@ -918,7 +932,7 @@ pub(super) fn strip(ui: &mut Ui, g: &Glass, id: impl std::hash::Hash + std::fmt:
                 ui.scroll_with_delta_animation(vec2(step, 0.0), egui::style::ScrollAnimation::duration(0.3));
             }
             ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = CARD_GAP;
+                ui.spacing_mut().item_spacing.x = card_gap();
                 for i in 0..n {
                     let r = Rect::from_min_size(ui.cursor().min, vec2(w, h));
                     // What is out of sight only takes its place; the next one's picture is fetched.
@@ -982,7 +996,7 @@ pub(super) fn picture_height(short: bool, w: f32) -> f32 {
 }
 
 fn card_height(items: &[Video], w: f32) -> f32 {
-    picture_height(tall(items), w) + CARD_TEXT
+    picture_height(tall(items), w) + card_text()
 }
 
 /// A row's height under Watched lately.
@@ -1111,13 +1125,13 @@ fn bones(ui: &mut Ui, g: &Glass, rows: bool, tall: bool, lines: usize) {
     let (cols, w) = columns(full, if tall { SHORT_MIN } else { glass::tune().card });
     let h = picture_height(tall, w);
     for _ in 0..lines {
-        let (r, _) = ui.allocate_exact_size(vec2(full, h + CARD_TEXT), Sense::hover());
+        let (r, _) = ui.allocate_exact_size(vec2(full, h + card_text()), Sense::hover());
         for i in 0..cols {
-            let at = r.min + vec2(i as f32 * (w + CARD_GAP), 0.0);
+            let at = r.min + vec2(i as f32 * (w + card_gap()), 0.0);
             bone(ui, g, Rect::from_min_size(at, vec2(w, h)), glass::radius());
             text_bones(ui, g, at + vec2(0.0, h + 15.0), w * 0.8);
         }
-        ui.add_space(CARD_GAP);
+        ui.add_space(card_gap());
     }
 }
 
@@ -1264,7 +1278,7 @@ mod tests {
         for (w, n) in [(250.0, 1), (623.0, 1), (624.0, 2), (1340.0, 4)] {
             let (cols, card) = columns(w, glass::tune().card);
             assert_eq!(cols, n);
-            assert!((cols as f32 * (card + CARD_GAP) - CARD_GAP - w).abs() < 0.01);
+            assert!((cols as f32 * (card + card_gap()) - card_gap() - w).abs() < 0.01);
         }
     }
 

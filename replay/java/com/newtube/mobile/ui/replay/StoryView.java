@@ -83,6 +83,13 @@ final class StoryView extends View implements Slide.Host {
         invalidate();
     }
 
+    /** The channels whose covers drift beside the story where the screen is wide (a TV, a tablet on its side). */
+    void sides(List<Replay.Channel> channels) {
+        sides = channels;
+    }
+
+    private List<Replay.Channel> sides = java.util.Collections.emptyList();
+
     private int insetTop;
     private int insetBottom;
 
@@ -134,6 +141,7 @@ final class StoryView extends View implements Slide.Host {
             pen.paper(clock * 0.7f, page(), 0f);
             pen.rect(0, 0, Pen.W, pen.h, 0, 0x73000000);
             canvas.restore();
+            drift(canvas);
         }
         canvas.save();
         canvas.translate((getWidth() - Pen.W * unit) / 2f, 0);
@@ -145,7 +153,7 @@ final class StoryView extends View implements Slide.Host {
             canvas.save();
             if (gone > 0f) {
                 // Sinking behind the sheet coming over it.
-                float scale = 1f - 0.1f * gone;
+                float scale = 1f - 0.14f * gone;
                 canvas.scale(scale, scale, Pen.W / 2f, pen.h * 0.6f);
             }
             page(canvas, first, gone);
@@ -178,11 +186,38 @@ final class StoryView extends View implements Slide.Host {
         if (!paused && isAttachedToWindow()) postInvalidateOnAnimation();
     }
 
+    /** Covers going up at both sides, the near ones larger and quicker; they follow the pages a little as those turn. */
+    private void drift(Canvas canvas) {
+        int n = Math.min(12, sides.size());
+        float wide = getWidth() / unit, side = (wide - Pen.W) / 2f;
+        if (n == 0 || side < 90f) return;
+        canvas.save();
+        canvas.scale(unit, unit);
+        for (int i = 0; i < n; i++) {
+            Replay.Channel channel = sides.get(i);
+            float deep = 0.55f + 0.45f * ((i * 37 % 100) / 100f);
+            float size = Math.min(side * 0.62f, 150f) * deep, gap = pen.h + size * 2f;
+            float gone = (clock / 1000f * 16f * deep + i * gap / (n / 2f + 0.5f) + pos * 70f * deep) % gap;
+            float y = pen.h + size - gone;
+            float mid = i % 2 == 0 ? side / 2f : wide - side / 2f;
+            float x = mid + (side - size) * 0.32f * Pen.sin(i * 2.4f) + 7f * Pen.sin(clock / 2_300f + i);
+            canvas.save();
+            canvas.rotate(6f * Pen.sin(clock / 3_100f + i * 1.9f), x, y);
+            pen.cover(channel.photo.isEmpty() ? channel.cover : channel.photo, channel.name, x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f, size * 0.2f);
+            // Behind the story, not beside it.
+            pen.rect(x - size / 2f - 1f, y - size / 2f - 1f, x + size / 2f + 1f, y + size / 2f + 1f, size * 0.2f, Pen.alpha(0xFF0A0203, 0.72f - 0.4f * deep));
+            canvas.restore();
+        }
+        canvas.restore();
+    }
+
     private void page(Canvas canvas, int index, float lean) {
         if (index < 0 || index >= slides.size()) return;
         Slide slide = slides.get(index);
         pen.paper(clock, index, lean);
         canvas.save();
+        // What is on the coming page arrives a little after its paper.
+        if (lean < 0f) canvas.translate(0, 70f * lean * lean);
         slide.draw(pen);
         canvas.restore();
     }
@@ -255,7 +290,7 @@ final class StoryView extends View implements Slide.Host {
         if (dragging) return;
         // A spring that lands without swinging.
         float left = target - pos, seconds = dt / 1000f;
-        float force = left * 130f - speed * 21f;
+        float force = left * 170f - speed * 25f;
         speed += force * seconds;
         pos += speed * seconds;
         if (Math.abs(left) < 0.0006f && Math.abs(speed) < 0.01f) {

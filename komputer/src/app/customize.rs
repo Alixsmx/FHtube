@@ -42,11 +42,27 @@ pub(super) struct Look {
     icon: usize,
     ground: usize,
     loader: usize,
+    /// Places in `motion`'s lists.
+    pub(super) intro: usize,
+    pub(super) turn: usize,
+    pub(super) pace: usize,
+    pub(super) sky: usize,
+    pub(super) sky_power: u8,
+    /// `glass::Tune`'s.
+    pub(super) tone: usize,
+    pub(super) strength: usize,
+    pub(super) gap: u8,
+    pub(super) lines: usize,
+    pub(super) byline: bool,
+    pub(super) views: bool,
+    pub(super) lengths: bool,
+    pub(super) progress: bool,
+    pub(super) hover: usize,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Self { black: false, radius: 12, still: false, cards: 1, font: 0, font_file: String::new(), frost: 0, blur: 13, seek: None, thumb: 0, thumb_file: String::new(), seek_glow: true, mini: 100, icon: 0, ground: 1, loader: 0 }
+        Self { black: false, radius: 12, still: false, cards: 1, font: 0, font_file: String::new(), frost: 0, blur: 13, seek: None, thumb: 0, thumb_file: String::new(), seek_glow: true, mini: 100, icon: 0, ground: 1, loader: 0, intro: 0, turn: 0, pace: 1, sky: 0, sky_power: 60, tone: 0, strength: 1, gap: 24, lines: 1, byline: true, views: true, lengths: true, progress: true, hover: 1 }
     }
 }
 
@@ -55,8 +71,12 @@ impl Look {
         self.mini.clamp(*MINI.start(), *MINI.end()) as f32 / 100.0
     }
 
+    pub(super) fn still(&self) -> bool {
+        self.still
+    }
+
     fn tune(&self) -> glass::Tune {
-        glass::Tune { radius: self.radius.min(24) as f32, black: self.black, still: self.still, frost: self.frost, blur: self.blur.clamp(4, 20) as f32, card: CARDS[self.cards.min(2)], seek: self.seek, loader: self.loader, thumb: self.thumb, seek_glow: self.seek_glow }
+        glass::Tune { radius: self.radius.min(24) as f32, black: self.black, still: self.still, frost: self.frost, blur: self.blur.clamp(4, 20) as f32, card: CARDS[self.cards.min(2)], seek: self.seek, loader: self.loader, thumb: self.thumb, seek_glow: self.seek_glow, tone: self.tone, strength: self.strength, gap: self.gap.clamp(8, 48) as f32, lines: self.lines.min(2) + 1, byline: self.byline, views: self.views, lengths: self.lengths, progress: self.progress, hover: self.hover }
     }
 
     fn icon(&self) -> (&'static str, &'static [u8]) {
@@ -172,6 +192,9 @@ impl App {
             setting(ui, g, "Pure black", "The dark theme on black, for OLED screens", 48.0, |ui| {
                 g.switch(ui, &mut self.settings.look.black, "Pure black");
             });
+            if !self.settings.look.black {
+                setting(ui, g, "Tone", "The dark theme's own shade", 430.0, |ui| pick(ui, g, &glass::TONES.map(|t| t.0), &mut self.settings.look.tone));
+            }
             setting(ui, g, "Colour", "Follows the video playing, or stays the one picked here", 230.0, |ui| {
                 if let Some(i) = g.track(ui, &["From the video", "Picked"], usize::from(!self.settings.accent_from_video)) {
                     self.settings.accent_from_video = i == 0;
@@ -187,6 +210,7 @@ impl App {
         let look = &mut self.settings.look;
         section(ui, g, "Look", |ui| {
             setting(ui, g, "Corners", "How round pictures, cards and menus are", 230.0, |ui| slider(ui, g, &mut look.radius, 0..=24, "", "Corners"));
+            setting(ui, g, "Strength of the glass", "How strongly buttons and panels stand out", 230.0, |ui| pick(ui, g, &["Faint", "Usual", "Strong"], &mut look.strength));
             setting(ui, g, "Cards", "How large videos are in a list, and so how many fit side by side", 230.0, |ui| pick(ui, g, &["Small", "Medium", "Large"], &mut look.cards));
         });
         section(ui, g, "Start over", |ui| {
@@ -273,7 +297,24 @@ impl App {
                 });
             }
         });
+        section(ui, g, "Background", |ui| {
+            setting(ui, g, "Behind the pages", "Drifts slowly in the dark theme, and rests while a video plays", 400.0, |ui| pick(ui, g, &motion::SKIES, &mut self.settings.look.sky));
+            if self.settings.look.sky > 0 {
+                setting(ui, g, "Strength", "", 230.0, |ui| slider(ui, g, &mut self.settings.look.sky_power, 10..=100, "%", "Strength"));
+            }
+        });
         section(ui, g, "Motion", |ui| {
+            setting(ui, g, "Opening", "The animation when FHTube starts", 420.0, |ui| {
+                let was = self.settings.look.intro;
+                pick(ui, g, &motion::INTROS, &mut self.settings.look.intro);
+                // Shown at once, to choose by.
+                if self.settings.look.intro != was {
+                    self.intro = Some(-1.0);
+                }
+            });
+            setting(ui, g, "From page to page", "How the next page comes", 400.0, |ui| pick(ui, g, &motion::TURNS, &mut self.settings.look.turn));
+            setting(ui, g, "Pace", "", 260.0, |ui| pick(ui, g, &motion::PACES.map(|p| p.0), &mut self.settings.look.pace));
+            setting(ui, g, "Cards under the pointer", "", 400.0, |ui| pick(ui, g, &["Still", "Rise", "Grow", "Frame"], &mut self.settings.look.hover));
             setting(ui, g, "Preview on hover", "A video plays in its card, without sound, while the pointer rests on it", 60.0, |ui| {
                 g.switch(ui, &mut self.settings.preview, "Preview on hover");
             });

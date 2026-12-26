@@ -18,6 +18,7 @@
 // under it Update, which looks for a newer version and installs it, and Check
 // for new versions, in a build that checks). Clearing a history asks first, with YouTube's question.
 
+import { applyIntro, applyMotion, applySky } from '../ui/effects.js';
 import { Centring, fitImg, h, keepCentredIn, measureCentring, setShown, setSrc, setText, toggleClass, translate } from '../core/dom.js';
 import { language, LANGUAGES, setLanguage, tr, trn } from '../core/i18n.js';
 import { KEY, restMs } from '../core/keys.js';
@@ -1692,6 +1693,43 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
                 onOff(tr('they slide to their place'), tr('they jump straight to their place: less to draw on a slow device')), applySlides)
         ]) },
         { title: tr('Theme'), settings: theme },
+        { title: tr('Effects and motion'), settings: [
+            pref(tr('Opening'), tr('The animation when FHTube starts'), logoFile(LOGOS[0]), 'intro', [
+                { value: 'gleam', name: tr('Gleam'), note: '' },
+                { value: 'curtain', name: tr('Curtain'), note: '' },
+                { value: 'zoom', name: tr('Zoom in'), note: '' },
+                { value: 'rings', name: tr('Rings'), note: '' },
+                { value: 'off', name: tr('Off'), note: '' }
+            ], function () { applyIntro(true); }),
+            pref(tr('Background'), tr('What drifts slowly behind the screens. It rests while a video plays.'), 'theme.png', 'sky', [
+                { value: 'off', name: tr('Off'), note: '' },
+                { value: 'aurora', name: tr('Aurora'), note: '' },
+                { value: 'stars', name: tr('Stars'), note: '' },
+                { value: 'snow', name: tr('Snow'), note: '' },
+                { value: 'bubbles', name: tr('Bubbles'), note: '' }
+            ], function () { applySky(); }),
+            pref(tr('Background strength'), tr('How clearly it shows'), 'theme.png', 'skyPower', [30, 60, 100].map(function (n) {
+                return { value: n, name: n + ' %', note: '' };
+            }), function () { applySky(); }),
+            pref(tr('Focused tile'), tr('How the video under the focus stands out'), 'theme.png', 'focusStyle', [
+                { value: 'frame', name: tr('Frame'), note: '' },
+                { value: 'glow', name: tr('Red glow'), note: '' },
+                { value: 'pulse', name: tr('Pulsing glow'), note: '' },
+                { value: 'grow', name: tr('Grows'), note: '' }
+            ], applyMotion),
+            pref(tr('Corners'), tr('How round the videos\' pictures are'), 'theme.png', 'corners', [
+                { value: 'none', name: tr('Square'), note: '' },
+                { value: 'small', name: tr('Small'), note: '' },
+                { value: 'usual', name: tr('Usual'), note: '' },
+                { value: 'large', name: tr('Large'), note: '' }
+            ], applyMotion),
+            pref(tr('Change of screen'), tr('How a screen comes when you pick it in the sidebar'), 'theme.png', 'turn', [
+                { value: 'rise', name: tr('Rises'), note: '' },
+                { value: 'slide', name: tr('Slides in'), note: '' },
+                { value: 'fade', name: tr('Fades in'), note: '' },
+                { value: 'off', name: tr('Off'), note: '' }
+            ], applyMotion)
+        ] },
         { title: tr('Screens'), settings: ([
             // Any page of the rail
             pref(tr('Start page'), tr('The screen the app starts on'), pic('location'), 'startPage', function () {

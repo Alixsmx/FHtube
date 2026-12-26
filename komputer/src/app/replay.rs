@@ -15,9 +15,13 @@ pub(super) struct Replay {
     asked: bool,
     story: Option<Result<Story, String>>,
     at: usize,
+    /// Where the story stands between its pages, on its way to `at`.
+    pos: f32,
     since: f64,
     /// What the wheel has turned since the last page.
     wheel: f32,
+    /// The channel picked in the quiz, and when.
+    guess: Option<(usize, f64)>,
 }
 
 #[derive(Debug, Default)]
@@ -28,6 +32,8 @@ pub(super) struct Story {
     /// The most watched first.
     channels: Vec<Channel>,
     longest: Option<(Video, u64)>,
+    /// The words of the titles, the commonest first.
+    words: Vec<(String, usize)>,
 }
 
 #[derive(Debug, Default)]
@@ -45,9 +51,15 @@ enum Slide {
     Films,
     Race,
     Longest,
+    Words,
+    Quiz,
     Best,
+    Kind,
     End,
 }
+
+/// Words that say nothing of a video.
+const DULL: [&str; 30] = ["jest", "jako", "tylko", "czyli", "które", "który", "która", "przez", "nasz", "będzie", "może", "dlaczego", "official", "video", "music", "feat", "shorts", "odcinek", "część", "with", "this", "that", "from", "your", "what", "have", "youtube", "audio", "lyrics", "live"];
 
 /// "1:02:03" in seconds; 0 for "LIVE" and the like.
 fn seconds(length: &str) -> u64 {
@@ -56,11 +68,14 @@ fn seconds(length: &str) -> u64 {
 
 fn story(videos: &[Video]) -> Story {
     let mut s = Story::default();
-    let (mut seen, mut by) = (HashSet::new(), HashMap::<&str, Channel>::new());
+    let (mut seen, mut by, mut words) = (HashSet::new(), HashMap::<&str, Channel>::new(), HashMap::<String, usize>::new());
     for v in videos.iter().filter(|v| matches!(v.kind, Kind::Video | Kind::Short) && seen.insert(&v.id)) {
         let secs = seconds(&v.length);
         s.secs += secs;
         if v.is_short() { s.shorts += 1 } else { s.films += 1 }
+        // Once a title: one that says a word five times is one title.
+        let own: HashSet<String> = v.title.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() > 3 && w.chars().any(char::is_alphabetic) && !DULL.contains(w)).map(str::to_owned).collect();
+        own.into_iter().for_each(|w| *words.entry(w).or_default() += 1);
         if !v.channel.is_empty() {
             let c = by.entry(&v.channel).or_default();
             (c.films, c.secs) = (c.films + 1, c.secs + secs);
@@ -72,6 +87,9 @@ fn story(videos: &[Video]) -> Story {
             s.longest = Some((v.clone(), secs));
         }
     }
+    s.words = words.into_iter().filter(|w| w.1 > 1).collect();
+    s.words.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    s.words.truncate(18);
     s.channels = by.into_values().collect();
     s.channels.sort_by(|a, b| b.films.cmp(&a.films).then(b.secs.cmp(&a.secs)).then(a.name.cmp(&b.name)));
     s
@@ -86,11 +104,42 @@ impl Story {
         if self.longest.is_some() {
             s.push(Slide::Longest);
         }
+        if self.words.len() > 5 {
+            s.push(Slide::Words);
+        }
+        if self.channels.len() > 3 {
+            s.push(Slide::Quiz);
+        }
         if !self.channels.is_empty() {
             s.push(Slide::Best);
         }
+        s.push(Slide::Kind);
         s.push(Slide::End);
         s
+    }
+
+    /// The quiz's four, the best among them, in an order that doesn't tell.
+    fn four(&self) -> Vec<usize> {
+        let mut four: Vec<usize> = (0..self.channels.len().min(4)).collect();
+        four.sort_by_key(|i| self.channels[*i].name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(u32::from(b))));
+        four
+    }
+
+    /// What kind of a viewer it tells of: a name and why.
+    fn kind(&self) -> (&'static str, &'static str) {
+        let all = (self.films + self.shorts).max(1);
+        let top = self.channels.first().map_or(0, |c| c.films);
+        if self.shorts * 2 > all {
+            ("Sprinter", "Shorts one after the other: you like it quick")
+        } else if self.secs / all as u64 > 25 * 60 {
+            ("Film lover", "You sit down for the long ones and see them through")
+        } else if top * 10 > all * 3 {
+            ("Faithful fan", "You have your channel and you stay with it")
+        } else if self.channels.len() * 2 > all {
+            ("Explorer", "Always another channel, always something new")
+        } else {
+            ("Mixer", "A bit of everything, at any time")
+        }
     }
 }
 
@@ -112,20 +161,6 @@ fn ease(t: f64, from: f64, over: f64) -> f32 {
     1.0 - (1.0 - ((t - from) / over).clamp(0.0, 1.0) as f32).powi(3)
 }
 
-/// A light that fades out to nothing at `r`.
-fn light(ui: &Ui, c: egui::Pos2, r: f32, colour: Color32) {
-    let mut m = egui::Mesh::default();
-    m.colored_vertex(c, colour);
-    for i in 0..=48u32 {
-        let a = i as f32 / 48.0 * std::f32::consts::TAU;
-        m.colored_vertex(c + r * vec2(a.cos(), a.sin()), Color32::TRANSPARENT);
-        if i > 0 {
-            m.add_triangle(0, i, i + 1);
-        }
-    }
-    ui.painter().add(m);
-}
-
 /// Words in the middle, no wider than `w`; where they end.
 fn words(ui: &Ui, text: &str, top: egui::Pos2, w: f32, font: FontId, ink: Color32) -> f32 {
     let mut job = LayoutJob::simple(text.to_owned(), font, ink, w);
@@ -139,7 +174,17 @@ fn words(ui: &Ui, text: &str, top: egui::Pos2, w: f32, font: FontId, ink: Color3
 /// One line as large as fits in `w`, at most `size`.
 fn large(ui: &Ui, text: &str, centre: egui::Pos2, w: f32, size: f32, ink: Color32) {
     let wide = ui.painter().layout_no_wrap(text.to_owned(), glass::bold(100.0), ink).size().x;
-    ui.painter().text(centre, Align2::CENTER_CENTER, text, glass::bold((w / wide * 100.0).min(size)), ink);
+    let galley = ui.painter().layout_no_wrap(text.to_owned(), glass::bold((w / wide * 100.0).min(size)), Color32::PLACEHOLDER);
+    let r = Rect::from_center_size(centre, galley.size());
+    // White that turns red towards its foot, in bands: a text has one colour.
+    let bands = (r.height() / 5.0).clamp(8.0, 40.0) as usize;
+    for i in 0..bands {
+        let y = |i: usize| egui::lerp(r.top() + r.height() * 0.18..=r.bottom() - r.height() * 0.14, i as f32 / bands as f32);
+        let band = Rect::from_min_max(pos2(r.left() - 4.0, if i == 0 { r.top() } else { y(i) }), pos2(r.right() + 4.0, if i + 1 == bands { r.bottom() } else { y(i + 1) }));
+        let k = i as f32 / (bands - 1) as f32;
+        let c = glass::mix(WHITE, Color32::from_rgb(0xFF, 0x5A, 0x66), k * k * 0.95).gamma_multiply(f32::from(ink.a()) / 255.0);
+        ui.painter().with_clip_rect(band.intersect(ui.clip_rect())).galley(r.min, galley.clone(), c);
+    }
 }
 
 impl App {
@@ -192,8 +237,8 @@ impl App {
         ui.set_clip_rect(area);
         // Two slow lights; with less motion they stand still.
         let drift = if glass::tune().still { 0.0 } else { now as f32 * 0.25 + self.replay_story.at as f32 };
-        light(ui, area.center() + vec2(area.width() * 0.4 * drift.cos(), area.height() * 0.45 * (drift * 0.8).sin()), area.width() * 0.55, Color32::from_rgba_unmultiplied(0xE0, 0x10, 0x28, 95));
-        light(ui, area.center() - vec2(area.width() * 0.42 * (drift * 0.7).cos(), area.height() * 0.4 * drift.sin()), area.width() * 0.45, Color32::from_rgba_unmultiplied(0xFF, 0x6A, 0x20, 45));
+        motion::light(ui.painter(), area.center() + vec2(area.width() * 0.4 * drift.cos(), area.height() * 0.45 * (drift * 0.8).sin()), area.width() * 0.55, Color32::from_rgba_unmultiplied(0xE0, 0x10, 0x28, 95));
+        motion::light(ui.painter(), area.center() - vec2(area.width() * 0.42 * (drift * 0.7).cos(), area.height() * 0.4 * drift.sin()), area.width() * 0.45, Color32::from_rgba_unmultiplied(0xFF, 0x6A, 0x20, 45));
         if !glass::tune().still {
             ui.ctx().request_repaint();
         }
@@ -211,24 +256,58 @@ impl App {
                 let slides = s.slides();
                 let last = slides.len() - 1;
                 let at = self.replay_story.at.min(last);
-                let t = if glass::tune().still { 99.0 } else { now - self.replay_story.since };
-                self.replay_slide(ui, area, slides[at], s, t);
-                // Where in the story: a line for each page.
+                let r = &self.replay_story;
+                let (pos, since) = (r.pos, r.since);
+                let mut act = Act::None;
+                // The one on show, and the one that comes or goes.
+                for i in [pos.floor() as usize, pos.ceil() as usize].into_iter().filter(|i| *i <= last).collect::<std::collections::BTreeSet<_>>() {
+                    let off = i as f32 - pos;
+                    let place = area.translate(vec2(0.0, off * area.height()));
+                    let t = if glass::tune().still || i != at { 99.0 } else { now - since };
+                    let mut child = ui.new_child(UiBuilder::new().id_salt(("slide", i)).max_rect(place));
+                    child.set_clip_rect(area);
+                    child.multiply_opacity(1.0 - 0.8 * off.abs());
+                    if let a @ (Act::Guess(_) | Act::Confetti) = self.replay_slide(&mut child, place, slides[i], s, t) {
+                        act = a;
+                    }
+                    if act == Act::Confetti && i == at {
+                        confetti(ui, area, now - since - 0.9);
+                    }
+                }
+                // Where in the story: a line for each page, which leads there.
+                let mut next = None;
                 for i in 0..=last {
-                    let y = area.center().y + (i as f32 - last as f32 / 2.0) * 18.0;
-                    ui.painter().rect_filled(Rect::from_center_size(pos2(area.right() - 22.0, y), vec2(4.0, if i == at { 16.0 } else { 6.0 })), 2.0, if i == at { RED } else { Color32::from_white_alpha(70) });
+                    let c = pos2(area.right() - 22.0, area.center().y + (i as f32 - last as f32 / 2.0) * 20.0);
+                    let near = 1.0 - (i as f32 - pos).abs().min(1.0);
+                    let resp = named(ui.interact(Rect::from_center_size(c, vec2(24.0, 20.0)), ui.scope_id().with(("dot", i)), Sense::click()), &format!("{}", i + 1)).on_hover_cursor(CursorIcon::PointingHand);
+                    let k = if resp.hovered() { 1.5 } else { 1.0 };
+                    ui.painter().rect_filled(Rect::from_center_size(c, vec2(4.0 * k, 6.0 + 11.0 * near)), 3.0, glass::mix(Color32::from_rgb(0x70, 0x5C, 0x60), RED, near));
+                    if resp.clicked() {
+                        next = Some(i);
+                    }
                 }
                 let button = self.replay_button(ui, &g, area, if at == last { "Once more" } else { "Next" });
-                let (down, up, wheel) = ui.input(|i| {
-                    let any = |k: &[Key]| k.iter().any(|k| i.key_pressed(*k));
-                    (any(&[Key::PageDown, Key::Enter]), any(&[Key::PageUp]), i.smooth_scroll_delta().y)
+                let (down, up, wheel) = ui.input_mut(|i| {
+                    let mut any = |k: &[Key]| k.iter().any(|k| i.consume_key(egui::Modifiers::NONE, *k));
+                    let (down, up) = (any(&[Key::PageDown, Key::ArrowDown, Key::ArrowRight, Key::Enter, Key::Space]), any(&[Key::PageUp, Key::ArrowUp, Key::ArrowLeft]));
+                    (down, up, i.smooth_scroll_delta().y)
                 });
                 let r = &mut self.replay_story;
-                r.wheel = if now - r.since < 0.5 { 0.0 } else { r.wheel + wheel };
-                let next = (down || button && at < last || r.wheel < -60.0).then_some(at + 1).filter(|n| *n <= last);
-                let next = next.or((up || r.wheel > 60.0).then_some(at.wrapping_sub(1)).filter(|n| *n < last));
-                if let Some(n) = next {
-                    (r.at, r.since, r.wheel) = (n, now, 0.0);
+                if let Act::Guess(i) = act {
+                    r.guess = Some((i, now));
+                }
+                // One turn of the wheel is one page, however far it glides on.
+                r.wheel = if now - r.since < 0.55 || wheel == 0.0 { 0.0 } else { r.wheel + wheel };
+                let next = next.or((down || button && at < last || r.wheel < -40.0).then_some(at + 1)).filter(|n| *n <= last);
+                let next = next.or((up || r.wheel > 40.0).then_some(at.wrapping_sub(1)).filter(|n| *n < last));
+                if let Some(n) = next.filter(|n| *n != at) {
+                    (r.at, r.since, r.wheel) = (n, now + 0.12, 0.0);
+                }
+                // A spring without a bounce, the same at any rate of frames.
+                let dt = ui.input(|i| i.stable_dt.min(0.05));
+                r.pos = if glass::tune().still || (r.pos - r.at as f32).abs() < 0.001 { r.at as f32 } else { r.at as f32 + (r.pos - r.at as f32) * (-9.0 * dt).exp() };
+                if (r.pos - r.at as f32).abs() > 1.0 {
+                    r.pos = r.at as f32 - (r.at as f32 - r.pos).signum();
                 }
                 button && at == last
             }
@@ -245,7 +324,8 @@ impl App {
         g.main(&mut child, label).clicked()
     }
 
-    fn replay_slide(&self, ui: &Ui, area: Rect, slide: Slide, s: &Story, t: f64) {
+    fn replay_slide(&self, ui: &mut Ui, area: Rect, slide: Slide, s: &Story, t: f64) -> Act {
+        let mut act = Act::None;
         let (c, w) = (area.center(), (area.width() - 110.0).min(820.0));
         let title = |text: &str| words(ui, text, pos2(c.x, area.top() + 34.0 + 24.0 * (1.0 - ease(t, 0.0, 0.6))), w, glass::bold(28.0), WHITE.gamma_multiply(ease(t, 0.0, 0.5)));
         let below = |text: &str, y: f32| words(ui, text, pos2(c.x, y), w, FontId::proportional(17.0), SOFT.gamma_multiply(ease(t, 1.3, 0.7)));
@@ -256,7 +336,7 @@ impl App {
                 let name = self.account.as_ref().map(|a| a.name.split(' ').next().unwrap_or_default().to_owned()).unwrap_or_default();
                 title(&if name.is_empty() { tr("Your history on YouTube").to_owned() } else { trf!("{}, this is your history on YouTube", name) });
                 let k = ease(t, 0.15, 0.9);
-                light(ui, c, 260.0 * k, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, 90));
+                motion::light(ui.painter(), c, 260.0 * k, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, 90));
                 large(ui, "Replay", c, w, high * 0.36 * (0.7 + 0.3 * k), WHITE.gamma_multiply(k));
             }
             Slide::Minutes => {
@@ -294,21 +374,110 @@ impl App {
             }
             Slide::Longest => {
                 let top = title(tr("The longest one")) + 20.0;
-                let Some((v, secs)) = &s.longest else { return };
+                let Some((v, secs)) = &s.longest else { return act };
                 let k = ease(t, 0.15, 0.9);
                 let wide = w.min((area.bottom() - 200.0 - top).max(90.0) * 16.0 / 9.0) * (0.85 + 0.15 * k);
                 let r = Rect::from_center_size(pos2(c.x, top + wide * 9.0 / 32.0), vec2(wide, wide * 9.0 / 16.0));
-                light(ui, r.center(), wide * 0.75, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, 70));
+                motion::light(ui.painter(), r.center(), wide * 0.75, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, 70));
                 let (url, uv) = v.thumb_at(wide * ui.ctx().pixels_per_point());
                 picture(ui, &url, uv, r, 22);
                 let y = words(ui, &v.title, pos2(c.x, r.bottom() + 16.0), w, glass::semibold(18.0), WHITE.gamma_multiply(k));
                 below(&format!("{}  ·  {}", v.channel, trf!("{} minutes", number(secs / 60))), y + 6.0);
             }
+            Slide::Words => {
+                let top = title(tr("Words from the titles you clicked")) + 20.0;
+                let most = s.words[0].1 as f32;
+                let (mut x, mut y, mut line) = (0.0, top, Vec::<(std::sync::Arc<egui::Galley>, f32, usize)>::new());
+                let put = |line: &mut Vec<(std::sync::Arc<egui::Galley>, f32, usize)>, wide: f32, y: f32| {
+                    let high = line.iter().map(|l| l.0.size().y).fold(0.0, f32::max);
+                    for (g, x, i) in line.drain(..) {
+                        let k = ease(t, 0.15 + 0.06 * i as f64, 0.6);
+                        let at = pos2(c.x - wide / 2.0 + x, y + (high - g.size().y) / 2.0 + 26.0 * (1.0 - k));
+                        let ink = [RED, WHITE, Color32::from_rgb(0xFF, 0x9A, 0x62), SOFT][i % 4];
+                        ui.painter().galley(at, g, ink.gamma_multiply(k));
+                    }
+                    high
+                };
+                for (i, (word, n)) in s.words.iter().enumerate() {
+                    let g = ui.painter().layout_no_wrap(word.clone(), glass::bold(20.0 + 40.0 * *n as f32 / most), Color32::PLACEHOLDER);
+                    if x + g.size().x > w && !line.is_empty() {
+                        y += put(&mut line, x - 22.0, y) + 4.0;
+                        x = 0.0;
+                        if y > area.bottom() - 150.0 {
+                            break;
+                        }
+                    }
+                    let wide = g.size().x;
+                    line.push((g, x, i));
+                    x += wide + 22.0;
+                }
+                if !line.is_empty() {
+                    put(&mut line, x - 22.0, y);
+                }
+            }
+            Slide::Quiz => {
+                let top = title(tr("Guess: which channel did you watch the most?")) + 26.0;
+                let four = s.four();
+                let (cw, ch) = ((w - 16.0) / 2.0, ((area.bottom() - 110.0 - top - 16.0) / 2.0).min(170.0));
+                for (n, i) in four.into_iter().enumerate() {
+                    let ch_of = &s.channels[i];
+                    let k = ease(t, 0.1 + 0.08 * n as f64, 0.6);
+                    let r = Rect::from_min_size(pos2(c.x - w / 2.0 + (cw + 16.0) * (n % 2) as f32, top + (ch + 16.0) * (n / 2) as f32 + 40.0 * (1.0 - k)), vec2(cw, ch));
+                    let resp = named(ui.interact(r, ui.scope_id().with(("quiz", n)), Sense::click()), &ch_of.name).on_hover_cursor(CursorIcon::PointingHand);
+                    let told = self.replay_story.guess;
+                    let right = told.is_some() && i == 0;
+                    let wrong = told.is_some_and(|g| g.0 == i) && i != 0;
+                    let over = ui.ctx().animate_bool_with_time(resp.id, resp.hovered() || right, 0.18);
+                    let r = r.expand(3.0 * over);
+                    if right {
+                        motion::light(ui.painter(), r.center(), cw * 0.8, RED.gamma_multiply(0.4));
+                    }
+                    let fill = if right { RED.gamma_multiply(0.75) } else { Color32::from_white_alpha(14 + (16.0 * over) as u8) };
+                    ui.painter().rect(r, 24.0, fill, egui::Stroke::new(1.0, Color32::from_white_alpha(if wrong { 20 } else { 70 })), egui::StrokeKind::Inside);
+                    let ink = if told.is_some() && !right { WHITE.gamma_multiply(0.45) } else { WHITE };
+                    avatar(ui, &ch_of.avatar, &ch_of.name, pos2(r.left() + 54.0, r.center().y), 64.0);
+                    let mut job = LayoutJob::simple(ch_of.name.clone(), glass::semibold(18.0), ink, cw - 120.0);
+                    job.wrap.max_rows = 2;
+                    let g = ui.painter().layout_job(job);
+                    ui.painter().galley(pos2(r.left() + 100.0, r.center().y - g.size().y / 2.0 - if told.is_some() { 10.0 } else { 0.0 }), g.clone(), ink);
+                    if told.is_some() {
+                        ui.painter().text(pos2(r.left() + 100.0, r.center().y + g.size().y / 2.0 - 4.0), Align2::LEFT_TOP, trf!("Videos: {}", number(ch_of.films as u64)), FontId::proportional(13.0), ink);
+                    } else if resp.clicked() {
+                        act = Act::Guess(i);
+                    }
+                }
+                if let Some((i, _)) = self.replay_story.guess {
+                    words(ui, tr(if i == 0 { "That's it! You know yourself" } else { "Not this time. Surprised?" }), pos2(c.x, area.bottom() - 100.0), w, glass::semibold(16.0), WHITE);
+                }
+            }
+            Slide::Kind => {
+                title(tr("Your viewer card"));
+                let (name, why) = s.kind();
+                // It turns over once, from its back to its face.
+                let k = ease(t, 0.3, 1.0);
+                let turn = (k * std::f32::consts::PI - std::f32::consts::PI).cos().abs().max(0.02);
+                let card = Rect::from_center_size(c + vec2(0.0, 4.0), vec2(330.0 * turn, (high * 0.6).min(420.0)));
+                motion::light(ui.painter(), c, card.height() * 0.95, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, (110.0 * k) as u8));
+                ui.painter().rect(card, 28.0, Color32::from_rgb(0x24, 0x0A, 0x10), egui::Stroke::new(1.5, Color32::from_white_alpha(110)), egui::StrokeKind::Inside);
+                glass::fade(ui.painter(), card.with_max_y(card.center().y), 28.0, Color32::from_white_alpha(28), Color32::TRANSPARENT);
+                if k > 0.5 {
+                    let face = ((k - 0.5) * 2.0).powi(2);
+                    let at = pos2(c.x, card.top() + card.height() * 0.3);
+                    for (i, r) in [62.0, 48.0, 34.0].into_iter().enumerate() {
+                        let turn = if glass::tune().still { 0.0 } else { t as f32 * (0.5 + 0.3 * i as f32) };
+                        let arc: Vec<egui::Pos2> = (0..=36).map(|a| turn + a as f32 / 36.0 * 4.4 + i as f32).map(|a| at + r * vec2(a.cos(), a.sin())).collect();
+                        ui.painter().line(arc, egui::Stroke::new(5.0, [RED, Color32::from_rgb(0xFF, 0x7A, 0x45), WHITE][i].gamma_multiply(face)));
+                    }
+                    let y = words(ui, tr(name), pos2(c.x, card.top() + card.height() * 0.54), 290.0 * turn, glass::bold(32.0), WHITE.gamma_multiply(face));
+                    words(ui, tr(why), pos2(c.x, y + 8.0), 270.0 * turn, FontId::proportional(15.0), SOFT.gamma_multiply(face));
+                }
+            }
             Slide::Best => {
+                act = Act::Confetti;
                 title(tr("Your number one channel"));
                 let ch = &s.channels[0];
                 let k = ease(t, 0.3, 0.9);
-                light(ui, c - vec2(0.0, 30.0), 280.0 * k, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, 110));
+                motion::light(ui.painter(), c - vec2(0.0, 30.0), 280.0 * k, Color32::from_rgba_unmultiplied(0xFF, 0x2B, 0x40, 110));
                 let size = (high * 0.34).min(220.0) * k.max(0.05);
                 ui.painter().circle_filled(c - vec2(0.0, 30.0), size / 2.0 + 5.0, RED);
                 avatar(ui, &ch.avatar, &ch.name, c - vec2(0.0, 30.0), size);
@@ -337,6 +506,33 @@ impl App {
                 }
             }
         }
+        act
+    }
+}
+
+/// What a page asks for.
+#[derive(Clone, Copy, PartialEq)]
+enum Act {
+    None,
+    Confetti,
+    Guess(usize),
+}
+
+/// Paper from above, for some seconds.
+fn confetti(ui: &Ui, area: Rect, t: f64) {
+    if !(0.0..5.0).contains(&t) || glass::tune().still {
+        return;
+    }
+    let (t, p) = (t as f32, ui.painter());
+    for i in 0..110u32 {
+        let n = |k: u32| (i.wrapping_mul(2_654_435_761).rotate_left(k * 5) >> 12 & 0x3FF) as f32 / 1023.0;
+        let y = area.top() - 30.0 - 260.0 * n(1) + t * (190.0 + 170.0 * n(2));
+        let at = pos2(area.left() + area.width() * n(3) + 26.0 * (t * (1.5 + n(4)) + 6.0 * n(5)).sin(), y);
+        let ink = [RED, WHITE, Color32::from_rgb(0xFF, 0x9A, 0x62), Color32::from_rgb(0xFF, 0xC3, 0x40)][i as usize % 4].gamma_multiply((5.0 - t).min(1.0));
+        let (a, half) = (t * (2.0 + 3.0 * n(6)) + i as f32, vec2(5.0, 2.6 * (t * 5.0 + i as f32).cos().abs().max(0.2)));
+        let (sin, cos) = a.sin_cos();
+        let corner = |x: f32, y: f32| at + vec2(x * half.x * cos - y * half.y * sin, x * half.x * sin + y * half.y * cos);
+        p.add(egui::Shape::convex_polygon(vec![corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0)], ink, egui::Stroke::NONE));
     }
 }
 
@@ -346,7 +542,7 @@ mod tests {
 
     fn history() -> Vec<Video> {
         let names = ["Kuchnia Bez Granic", "Dokumenty o Kosmosie", "Szachy Codziennie", "Gramy Razem", "Rower i Góry", "Jazz po Zmroku"];
-        (0..400).map(|i| Video { id: format!("v{i}"), title: format!("Film numer {i}"), channel: names[(i * i % 23) % 6].into(), length: format!("{}:{:02}", 3 + i % 41, i % 60), short: i % 4 == 0, ..Default::default() }).collect()
+        (0..400).map(|i| Video { id: format!("v{i}"), title: format!("Film {} {}", ["góry", "szachy", "kosmos", "kuchnia"][i % 4], ["zimą", "nocą", "powoli"][i % 3]), channel: names[(i * i % 23) % 6].into(), length: format!("{}:{:02}", 3 + i % 41, i % 60), short: i % 4 == 0, ..Default::default() }).collect()
     }
 
     #[test]
@@ -360,7 +556,9 @@ mod tests {
         assert_eq!(s.channels.iter().map(|c| c.films).sum::<usize>(), 400);
         assert!(s.channels.is_sorted_by(|a, b| a.films >= b.films));
         assert_eq!(s.longest.as_ref().unwrap().1, all.iter().map(|v| seconds(&v.length)).max().unwrap());
-        assert_eq!(story(&[]).slides(), [Slide::Start, Slide::Minutes, Slide::Films, Slide::End]);
+        assert_eq!(story(&[]).slides(), [Slide::Start, Slide::Minutes, Slide::Films, Slide::Kind, Slide::End]);
+        assert_eq!((s.words[0].0.as_str(), s.words.len()), ("film", 8));
+        assert!(s.four().contains(&0) && s.four().len() == 4);
     }
 
     /// Turned to its end by keys and back, at a few sizes of the window.
@@ -380,7 +578,7 @@ mod tests {
             };
             frame(&mut app, None);
             let last = app.replay_story.story.as_ref().unwrap().as_ref().unwrap().slides().len() - 1;
-            assert_eq!(last, 6);
+            assert_eq!(last, 9);
             for i in 1..=last + 2 {
                 frame(&mut app, Some(Key::PageDown));
                 frame(&mut app, None);

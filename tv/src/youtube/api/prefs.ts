@@ -113,6 +113,7 @@
 // defaults: nothing hidden).
 // shorts, shortsOn, shortsLast: where Shorts show (Settings › Filters › Shorts, the Shorts on/off shortcut;
 // api/filters.ts; default: nowhere).
+// sky, skyPower, intro, focusStyle, corners, turn: Settings › Effects and motion (ui/effects.ts).
 // incognito: nothing watched or searched is kept or told to YouTube until it is off again (the logo's menu).
 // versionCheck: whether the app asks every minute if a newer version is out, and tells it (api/update.ts).
 
@@ -506,6 +507,12 @@ export interface Prefs {
      * and tells of one), 'quiet' (it asks, and tells nothing) or 'off' (it asks nothing) */
     versionCheck: string;
     incognito: boolean;
+    sky: string;
+    skyPower: number;
+    intro: string;
+    focusStyle: string;
+    corners: string;
+    turn: string;
     /** Videos shorter than this many seconds are hidden everywhere (0: none; api/filters.ts) */
     filterShorter: number;
     /** Videos longer than this many seconds are hidden everywhere (0: none) */
@@ -689,7 +696,7 @@ var DEFAULTS: Prefs = { skip: ['sponsor', 'selfpromo', 'interaction', 'intro', '
     homeRowSubs: true, homeRowHome: false, homeRowLater: false, tvRows: [], cleanPicture: false, controlsHide: 5, slides: true, longTitles: '', tileViews: 'word', chaptersPause: false, keyboard: 'app', searchGlow: true, songScreen: 'drift', songBackground: 'blur', songStill: true, shortsRing: 'fades', shortsGlow: true, jumpOn: 'press', jumpSeconds: 10, quickJumps: true, background: '#000000', sidebar: '#000000', highlight: '', text: '', sidebarText: '', sidebarFloat: 'on', tileFill: 'on', cardsFilled: false, inputs: '#1a1a1a', buttons: '#262626', icons: '', railIcons: '', customLook: null, savedLooks: [], font: '', textSizes: {}, backgroundStyle: 'tint', sidebarStyle: '', inputsStyle: '', buttonsStyle: '',
     progressBar: '', progressLoaded: '', signColour: '', signColour2: '', signColour3: '', playerPanels: '', whoLook: 'dark', subsLayout: '', tileSizes: '', subsRelevant: true, videoFit: '', logo: 'default', lookLogo: '', lookSign: '', homeIcon: 'default', homeName: '', homeColor: '', dearrow: '', aiList: '', aiMaybe: '', aiLabel: '', aiInSubs: false, aiChannels: [], aiNever: [], aiName: '', aiReport: false,
     dearrowOptions: ['thumbnails', 'frames', 'tidy'], keyboardRecent: [], colourRecent: [], shortcuts: SHORTCUTS,
-    screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, versionCheck: 'notify', incognito: false,
+    screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, versionCheck: 'notify', incognito: false, sky: 'off', skyPower: 60, intro: 'gleam', focusStyle: 'frame', corners: 'usual', turn: 'rise',
     filterShorter: 0, filterLonger: 0, hideHome: [], hideSubs: [], hideSearch: [], hideChannel: [], hideLater: [], hideRelated: [], homeRows: [], hiddenRows: [],
     hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown' };
 

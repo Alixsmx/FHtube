@@ -1,6 +1,6 @@
 [package]
 name = "fhtube-desktop"
-version = "1.4.0"
+version = "1.5.0"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-only"
@@ -14,6 +14,8 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = "1.0.104"
+arboard = { version = "3", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "system_fonts", "persistence", "wayland", "x11"] }
 egui = { version = "0.37.0", features = ["monochrome_emoji_fonts"] }
 egui_extras = { version = "0.37.0", default-features = false, features = ["image", "svg"] }
@@ -37,6 +39,7 @@ winresource = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 winit = { version = "0.30", default-features = false }
+windows-registry = "0.6"
 windows = { version = "0.62", features = ["Devices_Enumeration", "Globalization", "Media_SpeechRecognition", "Storage", "System_UserProfile"] }
 windows-sys = { version = "0.61", features = ["Win32_UI_Controls_Dialogs"] }
 wry = { version = "0.58", default-features = false }

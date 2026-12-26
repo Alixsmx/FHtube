@@ -6,6 +6,7 @@ mod download;
 mod glass;
 mod instance;
 mod lang;
+mod links;
 mod loader;
 mod lounge;
 mod mpv;
@@ -33,6 +34,12 @@ fn main() {
         signin::run(a == "--renew");
     }
 
+    // Web links that are for the browser never open a window here.
+    #[cfg(windows)]
+    if let Some(a) = std::env::args().nth(1).filter(|a| links::web(a) && links::ours(a).is_none()) {
+        links::pass_on(&a);
+        return;
+    }
     // Another place for the settings and history, to try things without touching one's own.
     let data: Option<PathBuf> = std::env::var_os("FHTUBE_DATA").map(Into::into).or_else(|| Some(eframe::storage_dir("fhtube")?.join("app.ron")));
     // Entered for the app's whole run, so the UI thread can spawn requests.
@@ -40,7 +47,7 @@ fn main() {
     let _enter = rt.enter();
     #[cfg(windows)]
     let server = match &data {
-        Some(d) => match instance::claim(d, &std::env::args().nth(1).unwrap_or_default()) {
+        Some(d) => match instance::claim(d, &std::env::args().nth(1).filter(|a| a != links::QUIET).unwrap_or_default()) {
             Some(server) => server,
             None => return,
         },

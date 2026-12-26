@@ -356,6 +356,7 @@ public class ReplayTest {
         try {
             List<Slide> slides = Slides.of(new Replay(YEAR, "Ola", undated));
             playing = story(slides, new int[2]);
+            playing.sides(new Replay(YEAR, "Ola", undated).channels);
             playing.layout(0, 0, 1920, 1080);
             playing.insets(0, 0);
             screen = Bitmap.createBitmap(192, 108, Bitmap.Config.ARGB_8888);

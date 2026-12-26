@@ -302,7 +302,7 @@ impl App {
         let live = w.is_some_and(|w| w.extra.chat.is_some());
         let mut tabs = vec![(UP_NEXT, "Up next")];
         // In theater view they stand under the description.
-        if !self.settings.cinema && w.is_some_and(|w| w.comments.is_some()) {
+        if self.settings.comments && !self.settings.cinema && w.is_some_and(|w| w.comments.is_some()) {
             tabs.push((COMMENTS, "Comments"));
         }
         if live {

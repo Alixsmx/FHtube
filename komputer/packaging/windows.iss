@@ -6,6 +6,15 @@ AppName=FHTube
 AppVersion={#Version}
 AppVerName=FHTube {#Version}
 AppPublisher=FHTube
+AppPublisherURL=https://github.com/Alixsmx/FHtube
+AppSupportURL=https://discord.gg/vkRAj2PfSE
+AppUpdatesURL=https://github.com/Alixsmx/FHtube/releases/latest
+VersionInfoVersion={#Version}
+VersionInfoCompany=FHTube
+VersionInfoDescription=Instalator FHTube
+VersionInfoProductName=FHTube
+VersionInfoProductVersion={#Version}
+VersionInfoCopyright=GPL-3.0, github.com/Alixsmx/FHtube
 DefaultDirName={autopf}\FHTube
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -21,7 +30,7 @@ WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
 OutputDir=..\target\dist
-OutputBaseFilename=FHTube-{#Version}-windows-x64-setup
+OutputBaseFilename=FHTube-Windows-instalator
 
 [Languages]
 Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
@@ -29,6 +38,25 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "..\target\dist\FHTube\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+
+[Registry]
+; What FHTube can open (src/links.rs writes the same). The user makes the choice in Windows' settings.
+Root: HKCU; Subkey: "Software\Classes\FHTube.Url"; ValueType: string; ValueData: "FHTube"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\FHTube.Url"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\FHTube.Url\DefaultIcon"; ValueType: string; ValueData: "{app}\fhtube.exe,0"
+Root: HKCU; Subkey: "Software\Classes\FHTube.Url\shell\open\command"; ValueType: string; ValueData: """{app}\fhtube.exe"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\fhtube"; ValueType: string; ValueData: "URL:FHTube"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\fhtube"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\fhtube\shell\open\command"; ValueType: string; ValueData: """{app}\fhtube.exe"" ""%1"""
+Root: HKCU; Subkey: "Software\FHTube"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\FHTube\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "FHTube"
+Root: HKCU; Subkey: "Software\FHTube\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Linki YouTube w FHTube, pozostałe w Twojej przeglądarce"
+Root: HKCU; Subkey: "Software\FHTube\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\fhtube.exe,0"
+Root: HKCU; Subkey: "Software\FHTube\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "FHTube.Url"
+Root: HKCU; Subkey: "Software\FHTube\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "FHTube.Url"
+Root: HKCU; Subkey: "Software\FHTube\Capabilities\URLAssociations"; ValueType: string; ValueName: "fhtube"; ValueData: "fhtube"
+Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "FHTube"; ValueData: "Software\FHTube\Capabilities"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "FHTube"; Flags: uninsdeletevalue
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
