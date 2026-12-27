@@ -886,4 +886,9 @@
     <string name="fhtube_devices_tv">FHTube na Android TV i Google TV</string>
     <string name="fhtube_devices_send">Wyślij link na to urządzenie</string>
     <string name="fhtube_devices_same">Zaloguj się wszędzie tym samym kontem: subskrypcje, playlisty, „Do obejrzenia”, polubienia i historia są takie same na każdym urządzeniu, a film rusza tam, gdzie go przerwano.</string>
+    <string name="mobile_launch_split">Rozsunięcie FH</string>
+    <string name="mobile_launch_split_desc">Litery rozsuwają ekran</string>
+    <string name="mobile_settings_choose_account">Wybór konta przy starcie</string>
+    <string name="mobile_settings_choose_account_desc">Po animacji lista kont, zamiast od razu ostatnie konto</string>
+    <string name="mobile_accounts_hold">Przytrzymaj konto, aby je wylogować</string>
 </resources>

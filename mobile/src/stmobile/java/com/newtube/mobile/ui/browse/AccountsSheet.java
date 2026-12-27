@@ -43,6 +43,9 @@ import java.util.List;
  */
 public final class AccountsSheet {
 
+    /** Accounts kept at once, as on the TV and the computer. */
+    private static final int MOST = 4;
+
     private AccountsSheet() {
     }
 
@@ -75,7 +78,7 @@ public final class AccountsSheet {
 
             // Signed in before one sign-in: no web sign-in, so live chat and MeeTune can't follow it.
             boolean signInAgain = OneAccount.webFor(activity, account) == null;
-            addAccountRow(activity, list, account, signInAgain, () -> {
+            View row = addAccountRow(activity, list, account, signInAgain, () -> {
                 sheet.dismiss();
                 if (signInAgain) { // signed in before one sign-in: not usable until it signs in again
                     OneAccount.signInFirst(activity, account);
@@ -85,6 +88,22 @@ public final class AccountsSheet {
                 OneAccount.follow(activity, account); // live chat, comments and MeeTune too
                 onAccountsChanged.run();
             });
+            row.setOnLongClickListener(v -> { // any of them signs out, not the one in use alone
+                confirmSignOut(activity, sheet, account, accounts.size() == 1, onAccountsChanged);
+                return true;
+            });
+        }
+
+        if (!accounts.isEmpty()) {
+            TextView hint = new TextView(activity);
+            hint.setText(R.string.mobile_accounts_hold);
+            hint.setTextSize(12);
+            hint.setGravity(android.view.Gravity.CENTER);
+            hint.setAlpha(.6f);
+            hint.setTextColor(ContextCompat.getColor(activity, R.color.mobile_color_on_surface));
+            int pad = Math.round(10 * activity.getResources().getDisplayMetrics().density);
+            hint.setPadding(pad, pad / 2, pad, pad);
+            actions.addView(hint);
         }
 
         addSignedOutRow(activity, list, selected == null, () -> {
@@ -93,10 +112,12 @@ public final class AccountsSheet {
             onAccountsChanged.run();
         });
 
-        addActionRow(activity, actions, R.drawable.ic_mobile_add, R.string.mobile_accounts_add, () -> {
-            sheet.dismiss();
-            YTSignInPresenter.instance(activity).start();
-        });
+        if (accounts.size() < MOST) {
+            addActionRow(activity, actions, R.drawable.ic_mobile_add, R.string.mobile_accounts_add, () -> {
+                sheet.dismiss();
+                YTSignInPresenter.instance(activity).start();
+            });
+        }
 
         boolean incognito = com.liskovsoft.youtubeapi.app.Incognito.sOn;
         addActionRow(activity, actions, R.drawable.ic_mobile_incognito,
@@ -116,7 +137,7 @@ public final class AccountsSheet {
         sheet.show();
     }
 
-    private static void addAccountRow(Activity activity, LinearLayout parent, Account account, boolean signInAgain,
+    private static View addAccountRow(Activity activity, LinearLayout parent, Account account, boolean signInAgain,
                                       Runnable onClick) {
         View row = inflateAccountRow(activity, parent);
 
@@ -150,6 +171,7 @@ public final class AccountsSheet {
         row.findViewById(R.id.mobile_account_row_check)
                 .setVisibility(account.isSelected() ? View.VISIBLE : View.INVISIBLE);
         row.setOnClickListener(v -> onClick.run());
+        return row;
     }
 
     /** The old radio "None", spelled out: keep the stored accounts but browse signed-out. */

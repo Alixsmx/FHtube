@@ -1,5 +1,14 @@
 # Zmiany w FHTube
 
+## 1.6.0
+
+- **Animacja FH na start:** litery F i H spotykają się, a potem rozsuwają ekran: jedna w dół, druga w górę. Taka sama na telewizorze, komputerze i telefonie
+- **Kto ogląda? na telewizorze:** po animacji wybierasz konto. Do 4 kont, Gość i „Dodaj konto”, a przytrzymanie OK na profilu wylogowuje
+- **Do 4 kont na komputerze:** kliknij swoje zdjęcie, aby zmienić konto, dodać następne albo się wylogować, bez ponownego logowania
+- **Konta na telefonie:** przytrzymaj konto na liście, aby je wylogować
+- **Wybór konta przy starcie:** w ustawieniach, na telewizorze włączony, na komputerze i telefonie wyłączony
+- **Nowy wygląd na telewizorze:** czarne tło z lekkim odcieniem filmu, szklana karta pod wybranym filmem, czytelniejsze menu, a zegar nie zasłania już kategorii
+
 ## 1.5.0
 
 - **Jedno konto na wszystkich urządzeniach:** nowa strona „Ty” na komputerze i telewizorze: konto, historia, playlisty i kanały, a zaczęty film otwiera się tam, gdzie go przerwano

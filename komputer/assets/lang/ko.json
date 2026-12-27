@@ -630,5 +630,9 @@
 "it was refused ({})": "거부되었습니다 ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube 창을 열지 못했습니다. 화면 표시에 그래픽 드라이버가 제공하는 OpenGL을 사용합니다. 보통 드라이버를 업데이트하면 해결됩니다.",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube에 오류가 발생하여 종료해야 합니다. 기록과 설정은 유지됩니다.",
-"What happened is in": "자세한 내용이 있는 파일:"
+"What happened is in": "자세한 내용이 있는 파일:",
+"Who's watching?": "누가 시청하나요?",
+"Add account": "계정 추가",
+"Guest": "게스트",
+"Switch account": "계정 전환"
 }

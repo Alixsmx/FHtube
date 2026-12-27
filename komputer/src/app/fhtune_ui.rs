@@ -436,11 +436,12 @@ impl App {
 
     pub(super) fn tune_rail(&mut self, ui: &mut Ui, open: f32) {
         let g = Glass::of(ui);
-        let rect = ui.max_rect();
-        if g.icon_button(ui, icon::RAIL, 44.0, false, if self.settings.rail_open { "Icons only" } else { "Show names" }).clicked() {
+        let rect = ui.max_rect().shrink2(vec2(RAIL_IN, 0.0));
+        if g.icon_button(&mut ui.new_child(UiBuilder::new().max_rect(rect)), icon::RAIL, 44.0, false, if self.settings.rail_open { "Icons only" } else { "Show names" }).clicked() {
             self.settings.rail_open = !self.settings.rail_open;
         }
         let mut y = rect.top() + 44.0 + PAD;
+        rail_glass(ui, &g, rect, y, 3);
         let here = self.tune.views.get(1).or(self.tune.views.first()).map(|v| v.view.clone());
         for (off, on, name, view) in [(icon::HOME, icon::HOME_FILL, "Home", View::Home), (icon::EXPLORE, icon::EXPLORE, "Explore", View::Explore), (icon::LIBRARY, icon::LIBRARY, "Library", View::Library)] {
             let here = here.as_ref() == Some(&view);
@@ -450,7 +451,7 @@ impl App {
             }
             y += 48.0;
         }
-        let settings = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 44.0), rect.max);
+        let settings = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 44.0 - RAIL_IN), rect.max - vec2(0.0, RAIL_IN));
         self.flip_item(ui, &g, settings.translate(vec2(0.0, -48.0)), open);
         if rail_item(ui, &g, settings, "Settings", here == Some(View::Settings), open, |ui, c, ink| paint_icon(ui, icon::SETTINGS, c, 22.0, ink)).clicked() {
             self.tune_go(View::Settings);

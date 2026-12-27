@@ -921,9 +921,9 @@ export function isTinting(): boolean {
  * 55 ms on the TV, 2026-12-16). Not eased: each step of it drew the whole screen anew, and rows stuttered meanwhile */
 export function setTint(color: string): void {
     var x = toHsl(color);
-    // (a grey picture glows faintly, a colourful one fully)
+    // (a grey picture glows faintly, a colourful one a little more: the page stays black with a breath of the colour)
     var grey = Math.min(1, x.s / 0.3);
-    var rule = TINTED + ' { --tint: ' + capped(x.h, Math.min(0.8, x.s * 1.3), 0.12 + 0.16 * grey, 0.07) +
+    var rule = TINTED + ' { --tint: ' + capped(x.h, Math.min(0.5, x.s * 0.8), 0.1 + 0.07 * grey, 0.035) +
         '; --tint-hi: ' + capped(x.h, Math.min(0.9, x.s * 1.5), 0.24 + 0.08 * grey, 0.09) + '; }';
     tintStyle = tintStyle || document.head.appendChild(h('style')) as HTMLStyleElement;
     if (tintStyle.textContent !== rule) {
@@ -1017,9 +1017,8 @@ var FLOAT_GAP = 14;
  * their words over the picture (bd-page--bare) */
 function tileFillRules(color: string, follows: boolean): string {
     var s = '.bd-page:not(.bd-page--bare) .bd-row:not(.bd-row--wide) .bd-tile--focused';
-    // (following the video: the panel is its colour (setTint), a little lighter at the top, deepening towards black at
-    // the bottom)
-    var back = follows ? 'background-color: var(--tint-hi, ' + away(color, 0.3) + '); background-image: linear-gradient(170deg, rgba(255, 255, 255, .07), rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .5)); ' :
+    // (following the video: the panel is clear glass over the page, its words a step in from its edge)
+    var back = follows ? 'background-image: linear-gradient(rgba(255, 255, 255, .17), rgba(255, 255, 255, .07)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13); ' :
         'background: linear-gradient(160deg, ' + away(color, 0.38) + ', ' + away(color, 0.1) + '); ';
     // (the panel starts under the picture, not behind it: a preview's video shows through the page there (NativeVideo). The
     // focus ring's and the picture's bottom corners are square, the ring's sides going straight on into the panel's, one
@@ -1032,7 +1031,8 @@ function tileFillRules(color: string, follows: boolean): string {
         // (as tall as the room under the tiles, a short title's card as tall as a long one's)
         'bottom: auto; height: var(--under, calc(100% - var(--fh, 0px))); ' +
         'border-radius: 0 0 18px 18px; ' +
-        back + '}\n';
+        back + '}\n' +
+        (follows ? s + ' .bd-tile-title, ' + s + ' .bd-tile-line { padding-left: 8px; padding-right: 4px; }\n' : '');
 }
 
 /** Home's and the topic screens' search bar and topic pills as one glass capsule, as Google TV's top row is: the search

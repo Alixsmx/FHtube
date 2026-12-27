@@ -132,6 +132,7 @@ pub struct Watch {
 }
 
 /// Who is signed in.
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct Account {
     pub name: String,
     pub handle: String,
@@ -422,9 +423,9 @@ impl Yt {
     /// Keeps the session from running out, as an open tab of youtube.com does: Google takes its
     /// cookies for a while only, unless they are changed for new ones.
     pub async fn keep_session(&self) {
-        if !self.session.signed_in() {
-            crate::session::forget_browser();
-        }
+        // Of accounts signed out while it was still running, and of sign-ins given up.
+        let kept = crate::session::all();
+        (0..crate::session::MOST).filter(|n| !kept.contains(n)).for_each(crate::session::forget_browser);
         loop {
             if self.session.signed_in() {
                 match self.renew().await {
@@ -433,8 +434,18 @@ impl Yt {
                 }
             }
             // The browser is heavier than a request, and one refused in between brings it at once.
-            let kept = crate::session::browser().is_some_and(|b| b.exists());
+            let kept = crate::session::browser(crate::session::slot()).is_some_and(|b| b.exists());
             tokio::time::sleep(Duration::from_secs(if kept { 1800 } else { 600 })).await;
+        }
+    }
+
+    /// Another account was taken up again: its cookies may have run out since, and are renewed while its first pages
+    /// load, as after a start (see `web`).
+    pub async fn switched(&self) {
+        self.proven.store(false, Ordering::Relaxed);
+        *self.renewed.lock().await = None;
+        if let Err(e) = self.renew().await {
+            log::warn!("the session couldn't be renewed: {e:#}");
         }
     }
 
@@ -445,12 +456,12 @@ impl Yt {
         let (cookies, _) = self.session.headers().ok_or_else(|| anyhow::anyhow!("signed out"))?;
         // By the browser that signed in: Google gives only that one new cookies.
         #[cfg(windows)]
-        if crate::session::browser().is_some_and(|b| b.exists()) {
+        if crate::session::browser(crate::session::slot()).is_some_and(|b| b.exists()) {
             if last.is_some_and(|t| t.elapsed() < Duration::from_secs(60)) {
                 return Ok(false);
             }
             let from = Instant::now();
-            let new = tokio::task::spawn_blocking(crate::signin::renew).await?;
+            let new = tokio::task::spawn_blocking(|| crate::signin::renew(crate::session::slot())).await?;
             *last = Some(Instant::now());
             let new = new?.ok_or_else(|| anyhow::anyhow!("the browser is signed out"))?;
             log::info!("the browser renewed the session in {:.1} s", from.elapsed().as_secs_f32());
@@ -1097,7 +1108,7 @@ mod tests {
     async fn a_session_youtube_refuses_is_signed_out_and_the_answer_still_comes() {
         assert!(std::env::var_os("FHTUBE_DATA").is_some());
         let yt = Yt::new();
-        assert!(yt.session.sign_in("SID=no; SAPISID=no/no; __Secure-3PAPISID=no/no") && Yt::new().session.signed_in());
+        assert!(yt.session.sign_in("SID=no; SAPISID=no/no; __Secure-3PAPISID=no/no", 0) && Yt::new().session.signed_in());
         assert!(!yt.search("lofi", None, None).await.unwrap().items.is_empty());
         assert!(yt.rate("aqz-KE-bpKQ", Some(true)).await.is_err());
         // Not on the first word against it.

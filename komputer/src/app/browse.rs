@@ -368,14 +368,16 @@ impl App {
                     // Without the ones YouTube has no picture of any more: they don't play either.
                     let lately: Vec<_> = app.history.iter().filter(|v| !covers::missing(&v.thumb_at(row_pic(LATELY_H).x * ppp).0)).take(12).collect();
                     let w = columns(ui.available_width(), glass::tune().card).1;
-                    strip(ui, &g, "lately", "Watched lately", false, lately.len().div_ceil(2), w, 136.0, |ui, i| {
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing.y = 8.0;
-                            for v in lately.iter().skip(2 * i).take(2) {
-                                row(ui, &g, v, w, LATELY_H, None, app.saved(), hits);
-                            }
+                    if !lately.is_empty() {
+                        strip(ui, &g, "lately", "Watched lately", false, lately.len().div_ceil(2), w, 136.0, |ui, i| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 8.0;
+                                for v in lately.iter().skip(2 * i).take(2) {
+                                    row(ui, &g, v, w, LATELY_H, None, app.saved(), hits);
+                                }
+                            });
                         });
-                    });
+                    }
                     heading(ui, &g, FOR_YOU);
                 }
             });
@@ -1196,8 +1198,11 @@ fn about(ui: &mut Ui, g: &Glass, a: &About) {
 /// A titled group of Settings.
 pub(super) fn section(ui: &mut Ui, g: &Glass, title: &str, add: impl FnOnce(&mut Ui)) {
     heading(ui, g, title);
-    add(ui);
-    ui.add_space(32.0);
+    egui::Frame::new().fill(g.surf).stroke(egui::Stroke::new(1.0, g.line)).corner_radius(20).inner_margin(egui::Margin::symmetric(18, 12)).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        add(ui);
+    });
+    ui.add_space(28.0);
 }
 
 /// A row that opens a page of Settings, with a `dot` when there is something new. Whether it was clicked.

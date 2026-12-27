@@ -3,7 +3,7 @@
 use super::*;
 
 /// How the app opens.
-pub(super) const INTROS: [&str; 5] = ["Gleam", "Curtain", "Zoom in", "Rings", "Off"];
+pub(super) const INTROS: [&str; 6] = ["FH", "Gleam", "Curtain", "Zoom in", "Rings", "Off"];
 /// How a page comes.
 pub(super) const TURNS: [&str; 5] = ["Rise", "Slide", "Fade", "Drop", "Off"];
 /// How long that takes, in seconds.
@@ -12,6 +12,13 @@ pub(super) const PACES: [(&str, f64); 3] = [("Calm", 0.45), ("Normal", 0.3), ("Q
 pub(super) const SKIES: [&str; 5] = ["Off", "Aurora", "Stars", "Snow", "Bubbles"];
 
 const LASTS: f64 = 1.5;
+/// F and H, which are apart in the split alone, in the logo's own numbers; and the lean of its strokes.
+const F: [(f32, f32); 16] = [(295.0, 153.2), (291.1, 153.8), (287.6, 154.8), (284.3, 156.3), (281.4, 158.3), (278.7, 160.9), (274.1, 167.3), (183.5, 373.3), (241.9, 349.4), (271.1, 283.4), (321.2, 281.1), (347.6, 240.8), (289.1, 240.8), (309.6, 197.0), (417.0, 195.2), (444.9, 153.2)];
+const H: [(f32, f32); 12] = [(494.5, 154.4), (457.2, 238.5), (413.4, 239.1), (426.3, 208.7), (372.0, 234.9), (320.0, 342.9), (365.6, 340.6), (394.2, 279.2), (440.9, 278.7), (414.6, 338.3), (460.1, 335.3), (546.5, 136.9)];
+const LEAN: f32 = 0.44;
+/// The split's length, and when in it the halves let go.
+const SPLIT: f64 = 1.65;
+const PARTS: f64 = 0.44;
 const MARK: (&str, &[u8]) = ("bytes://fh-mark.png", include_bytes!("../../assets/mark.png"));
 /// Its width to its height.
 const SHAPE: f32 = 23.0 / 15.0;
@@ -19,6 +26,11 @@ const SHAPE: f32 = 23.0 / 15.0;
 /// 0 to 1, slowing down.
 pub(super) fn out(t: f64) -> f32 {
     1.0 - (1.0 - t.clamp(0.0, 1.0) as f32).powi(4)
+}
+
+/// 0 to 1: holds back, then goes at once and lands softly.
+fn ease(t: f32) -> f32 {
+    if t < 0.32 { 0.5 * (t / 0.32).powi(4) } else { 1.0 - 0.5 * ((1.0 - t) / 0.68).powi(4) }
 }
 
 /// 0 to 1, slow at both ends.
@@ -39,6 +51,29 @@ pub(super) fn light(p: &egui::Painter, c: egui::Pos2, r: f32, colour: Color32) {
         }
     }
     p.add(m);
+}
+
+/// `points` filled, of any shape without holes: an ear at a time.
+fn filled(p: &egui::Painter, points: &[egui::Pos2], colour: Color32) {
+    let mut m = egui::Mesh::default();
+    points.iter().for_each(|v| m.colored_vertex(*v, colour));
+    let turn = |a: egui::Pos2, b: egui::Pos2, c: egui::Pos2| (b - a).x * (c - a).y - (b - a).y * (c - a).x;
+    let way = (0..points.len()).map(|i| points[i].to_vec2()).zip((1..=points.len()).map(|i| points[i % points.len()].to_vec2())).map(|(a, b)| a.x * b.y - a.y * b.x).sum::<f32>().signum();
+    let mut left: Vec<usize> = (0..points.len()).collect();
+    while left.len() > 2 {
+        let n = left.len();
+        let ear = (0..n).find(|i| {
+            let [a, b, c] = [left[(i + n - 1) % n], left[*i], left[(i + 1) % n]].map(|k| points[k]);
+            let inside = |v: egui::Pos2| [turn(a, b, v), turn(b, c, v), turn(c, a, v)].iter().all(|t| t * way > 0.0);
+            turn(a, b, c) * way >= 0.0 && !left.iter().any(|k| inside(points[*k]))
+        });
+        let i = ear.unwrap_or(0);
+        m.add_triangle(left[(i + n - 1) % n] as u32, left[i] as u32, left[(i + 1) % n] as u32);
+        left.remove(i);
+    }
+    p.add(m);
+    // Its edge, smooth.
+    p.add(egui::Shape::closed_line(points.to_vec(), egui::Stroke::new(1.0, colour)));
 }
 
 /// The same numbers each time, 0 to 1.
@@ -137,14 +172,14 @@ impl App {
         let now = ctx.input(|i| i.time);
         let Some(began) = self.intro else { return };
         let look = &self.settings.look;
-        let kind = look.intro;
+        let kind = look.opening;
         if kind + 1 >= INTROS.len() || look.still() {
             self.intro = None;
             return;
         }
         // From the first frame shown, not from the process' start.
         let began = if began < 0.0 { *self.intro.insert(now) } else { began };
-        let t = (now - began) / LASTS;
+        let t = (now - began) / if kind == 0 { SPLIT } else { LASTS };
         // A click or a key is in a hurry.
         if t >= 1.0 || ctx.input(|i| i.pointer.any_pressed() || i.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))) {
             self.intro = None;
@@ -161,7 +196,35 @@ impl App {
         };
         let size = win.width().min(win.height() * 1.4) * 0.24;
         match kind {
-            1 => {
+            // F and H meet, then part along their own lean, each pulling its half of the window away.
+            0 => {
+                let (w, h) = (win.width(), win.height());
+                let far = h.max(w * 0.7) * 1.12 * ease(((t - PARTS) / (1.0 - PARTS)).clamp(0.0, 1.0) as f32);
+                let along = |by: f32| vec2(-by * LEAN, by);
+                let (reach, lift) = (h * 1.3, w * 0.05);
+                let mid = |y: f32| c.x + (h / 2.0 - y) * LEAN;
+                let at = |x: f32, y: f32| pos2(x, win.top() + y);
+                let halves = [
+                    (along(far), [at(mid(-lift) + 1.0, -lift), at(mid(reach) + 1.0, reach), at(win.left() - reach, reach), at(win.left() - reach, lift)]),
+                    (along(-far), [at(mid(h + lift), h + lift), at(mid(h - reach), h - reach), at(win.right() + reach, h - reach), at(win.right() + reach, h - lift)]),
+                ];
+                let edge = red.gamma_multiply((1.0 - gone) * if far > 0.0 { 1.0 } else { 0.0 });
+                for (by, q) in &halves {
+                    let q = q.map(|v| v + *by);
+                    p.add(egui::Shape::convex_polygon(q.to_vec(), Color32::BLACK, egui::Stroke::NONE));
+                    p.line_segment([q[0], q[1]], egui::Stroke::new(2.0, edge));
+                    p.line_segment([q[0], q[3]], egui::Stroke::new(2.0, edge));
+                }
+                let unit = w.min(h * 1.6) * 0.32 / 363.0;
+                let (come, lean) = (out(t / 0.3), inout((t - 0.3) / 0.14));
+                // From apart, then a breath the other way before they go.
+                let off = 70.0 * unit * (1.0 - come) - 7.0 * unit * lean;
+                for (by, way, letter) in [(halves[0].0, 1.0, &F[..]), (halves[1].0, -1.0, &H[..])] {
+                    let shape: Vec<_> = letter.iter().map(|(x, y)| c + unit * vec2(x - 365.0, y - 255.0) + by + along(off * way)).collect();
+                    filled(&p, &shape, Color32::WHITE.gamma_multiply(come));
+                }
+            }
+            2 => {
                 let away = win.width() * 0.5 * gone;
                 for (half, by) in [(win.with_max_x(c.x), -away), (win.with_min_x(c.x), away)] {
                     let r = half.translate(vec2(by, 0.0));
@@ -175,12 +238,12 @@ impl App {
                     }
                 }
             }
-            2 => {
+            3 => {
                 p.rect_filled(win, 0.0, Color32::BLACK.gamma_multiply(1.0 - gone));
                 light(&p, c, size * (1.7 + 6.0 * gone) * come, red.gamma_multiply(0.42 * come * (1.0 - gone)));
                 mark(size * (0.6 + 0.4 * come + 9.0 * gone * gone), come * (1.0 - gone), c, win);
             }
-            3 => {
+            4 => {
                 p.rect_filled(win, 0.0, Color32::BLACK.gamma_multiply(1.0 - gone));
                 for i in 0..4 {
                     let k = out(t * 1.25 - 0.12 * f64::from(i));
@@ -220,12 +283,12 @@ mod tests {
     fn everything_that_moves_ends() {
         let rt = tokio::runtime::Builder::new_current_thread().build().unwrap();
         let _enter = rt.enter();
-        for kind in 0..5 {
+        for kind in 0..6 {
             let ctx = egui::Context::default();
             let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-            app.settings.look.intro = kind;
-            app.settings.look.sky = kind;
-            app.settings.look.turn = kind;
+            app.settings.look.opening = kind;
+            app.settings.look.sky = kind.min(4);
+            app.settings.look.turn = kind.min(4);
             app.intro = Some(-1.0);
             let win = Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 700.0));
             for f in 0..30 {

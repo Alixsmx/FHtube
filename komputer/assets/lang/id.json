@@ -630,5 +630,9 @@
 "it was refused ({})": "ditolak ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube tidak dapat membuka jendelanya. FHTube memakai OpenGL, yang harus disediakan driver grafis: memperbarui driver biasanya membantu.",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube mengalami bug dan harus ditutup. Histori dan setelan Anda tetap tersimpan.",
-"What happened is in": "Yang terjadi tercatat di"
+"What happened is in": "Yang terjadi tercatat di",
+"Who's watching?": "Siapa yang menonton?",
+"Add account": "Tambahkan akun",
+"Guest": "Tamu",
+"Switch account": "Ganti akun"
 }

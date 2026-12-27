@@ -43,7 +43,8 @@ pub(super) struct Look {
     ground: usize,
     loader: usize,
     /// Places in `motion`'s lists.
-    pub(super) intro: usize,
+    /// (`intro` before 1.6, when the split came)
+    pub(super) opening: usize,
     pub(super) turn: usize,
     pub(super) pace: usize,
     pub(super) sky: usize,
@@ -62,7 +63,7 @@ pub(super) struct Look {
 
 impl Default for Look {
     fn default() -> Self {
-        Self { black: false, radius: 12, still: false, cards: 1, font: 0, font_file: String::new(), frost: 0, blur: 13, seek: None, thumb: 0, thumb_file: String::new(), seek_glow: true, mini: 100, icon: 0, ground: 1, loader: 0, intro: 0, turn: 0, pace: 1, sky: 0, sky_power: 60, tone: 0, strength: 1, gap: 24, lines: 1, byline: true, views: true, lengths: true, progress: true, hover: 1 }
+        Self { black: false, radius: 12, still: false, cards: 1, font: 0, font_file: String::new(), frost: 0, blur: 13, seek: None, thumb: 0, thumb_file: String::new(), seek_glow: true, mini: 100, icon: 0, ground: 1, loader: 0, opening: 0, turn: 0, pace: 1, sky: 0, sky_power: 60, tone: 0, strength: 1, gap: 24, lines: 1, byline: true, views: true, lengths: true, progress: true, hover: 1 }
     }
 }
 
@@ -304,11 +305,11 @@ impl App {
             }
         });
         section(ui, g, "Motion", |ui| {
-            setting(ui, g, "Opening", "The animation when FHTube starts", 420.0, |ui| {
-                let was = self.settings.look.intro;
-                pick(ui, g, &motion::INTROS, &mut self.settings.look.intro);
+            setting(ui, g, "Opening", "The animation when FHTube starts", 500.0, |ui| {
+                let was = self.settings.look.opening;
+                pick(ui, g, &motion::INTROS, &mut self.settings.look.opening);
                 // Shown at once, to choose by.
-                if self.settings.look.intro != was {
+                if self.settings.look.opening != was {
                     self.intro = Some(-1.0);
                 }
             });

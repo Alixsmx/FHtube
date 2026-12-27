@@ -630,5 +630,9 @@
 "it was refused ({})": "đã bị từ chối ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube không mở được cửa sổ. Ứng dụng hiển thị bằng OpenGL do trình điều khiển đồ họa cung cấp: cập nhật trình điều khiển thường sẽ khắc phục được.",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube gặp lỗi và phải đóng. Lịch sử và cài đặt của bạn vẫn được giữ.",
-"What happened is in": "Chi tiết nằm trong"
+"What happened is in": "Chi tiết nằm trong",
+"Who's watching?": "Ai đang xem?",
+"Add account": "Thêm tài khoản",
+"Guest": "Khách",
+"Switch account": "Chuyển tài khoản"
 }

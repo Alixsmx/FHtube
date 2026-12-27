@@ -34,7 +34,7 @@
 </head>
 <body>
 <div id="app"></div>
-<!-- The opening (Settings › Effects and motion): over the app while it starts, gone after 1.6 s or at a key -->
+<!-- The opening (Settings › Effects and motion): over the app while it starts, gone after 1.7 s or at a key -->
 <style>
   .fh-intro { position: fixed; left: 0; top: 0; width: 1280px; height: 720px; z-index: 99; overflow: hidden; pointer-events: none; }
   .fh-intro i { position: absolute; display: block; }
@@ -57,6 +57,21 @@
   @-webkit-keyframes fh-ring { from { opacity: 1; -webkit-transform: scale(.6); } to { opacity: 0; -webkit-transform: scale(3.4); } }
   @-webkit-keyframes fh-l { to { -webkit-transform: translate3d(-640px,0,0); } }
   @-webkit-keyframes fh-r { to { -webkit-transform: translate3d(640px,0,0); } }
+  /* F and H meet, then part along their own lean, each pulling its half of the screen away (the same as FH Music's) */
+  .fh-split .fh-s { left: 0; top: 0; width: 1280px; height: 720px; }
+  .fh-split .fh-s svg { left: 0; top: 0; width: 1280px; height: 720px; overflow: visible; -webkit-animation: none; }
+  .fh-split .fh-d { -webkit-animation: fh-down .92s .73s cubic-bezier(.72,0,.12,1) both; }
+  .fh-split .fh-u { -webkit-animation: fh-up .92s .73s cubic-bezier(.72,0,.12,1) both; }
+  .fh-split .fh-s .fh-ld { -webkit-animation: fh-ld .73s both; }
+  .fh-split .fh-s .fh-lu { -webkit-animation: fh-lu .73s both; }
+  .fh-split .fh-e { opacity: 0; -webkit-animation: fh-edge .92s .73s; }
+  .fh-parting #app { -webkit-animation: fh-in .92s .73s cubic-bezier(.72,0,.12,1) both; }
+  @-webkit-keyframes fh-down { from { -webkit-transform: translate3d(0,0,0); } to { -webkit-transform: translate3d(-355px,806px,0); } }
+  @-webkit-keyframes fh-up { from { -webkit-transform: translate3d(0,0,0); } to { -webkit-transform: translate3d(355px,-806px,0); } }
+  @-webkit-keyframes fh-ld { from { opacity: 0; -webkit-transform: translate3d(-37px,83px,0); -webkit-animation-timing-function: cubic-bezier(.16,1,.3,1); } 68% { opacity: 1; -webkit-transform: translate3d(0,0,0); } to { -webkit-transform: translate3d(4px,-8px,0); } }
+  @-webkit-keyframes fh-lu { from { opacity: 0; -webkit-transform: translate3d(37px,-83px,0); -webkit-animation-timing-function: cubic-bezier(.16,1,.3,1); } 68% { opacity: 1; -webkit-transform: translate3d(0,0,0); } to { -webkit-transform: translate3d(-4px,8px,0); } }
+  @-webkit-keyframes fh-edge { 25% { opacity: 1; } to { opacity: 0; } }
+  @-webkit-keyframes fh-in { from { -webkit-transform: scale(1.09); } to { -webkit-transform: scale(1); } }
 </style>
 <script>
   window.fhIntro = function (kind) {
@@ -64,24 +79,38 @@
           return;
       }
       var mark = '<svg viewBox="0.5 4.5 23 15"><path fill="#fff" d="M17.07,5.55L7.56,5.55Q6.56,5.62 6.12,6.69L0.50,19.49L4.20,17.97L6.05,13.79L9.23,13.64L10.89,11.10L7.19,11.10L8.49,8.32L15.29,8.21z M23.50,4.51L20.21,5.62L17.84,10.95L15.07,10.98L15.88,9.06L12.44,10.72L9.15,17.57L12.04,17.42L13.85,13.53L16.81,13.50L15.14,17.27L18.03,17.08z"/></svg>', light = '<i class="fh-light"></i>';
+      // One of the four layers: each half of the screen, then the letters over both
+      var half = function (points, way) {
+          var p = points.split(' ');
+          return '<i class="fh-s fh-' + way + '"><svg viewBox="0 0 1280 720"><polygon points="' + points + '" fill="#000"/><path class="fh-e" d="M' + p[0] + 'L' + p[1] + 'M' + p[0] + 'L' + p[3] + '" stroke="#ff2b40" stroke-width="2.5"/></svg></i>';
+      };
+      var letter = function (points, way) {
+          return '<i class="fh-s fh-' + way + '"><i class="fh-s fh-l' + way + '"><svg viewBox="0 0 1280 720"><g transform="translate(205.6 56.5) scale(1.190)"><polygon points="' + points + '" fill="#fff"/></g></svg></i></i>';
+      };
       var el = document.createElement('div');
       el.className = 'fh-intro fh-' + kind;
-      el.innerHTML = kind === 'curtain' ? '<i class="fh-half fh-l">' + light + mark + '</i><i class="fh-half fh-r">' + light + mark + '</i>' :
+      el.innerHTML = kind === 'split' ? half('453,784 893,-216 2216,-216 2216,656', 'u') + half('828,-64 388,936 -936,936 -936,64', 'd') +
+          letter('295,153.2 291.1,153.8 287.6,154.8 284.3,156.3 281.4,158.3 278.7,160.9 274.1,167.3 183.5,373.3 241.9,349.4 271.1,283.4 321.2,281.1 347.6,240.8 289.1,240.8 309.6,197 417,195.2 444.9,153.2', 'd') + letter('494.5,154.4 457.2,238.5 413.4,239.1 426.3,208.7 372,234.9 320,342.9 365.6,340.6 394.2,279.2 440.9,278.7 414.6,338.3 460.1,335.3 546.5,136.9', 'u') : kind === 'curtain' ? '<i class="fh-half fh-l">' + light + mark + '</i><i class="fh-half fh-r">' + light + mark + '</i>' :
           '<i class="fh-bg"></i>' + light + (kind === 'rings' ? [0, .12, .24].map(function (s) { return '<i class="fh-ring" style="-webkit-animation-delay:' + s + 's"></i>'; }).join('') : '') + mark;
       document.body.appendChild(el);
+      var root = document.documentElement;
+      if (kind === 'split') {
+          root.className += ' fh-parting';
+      }
       var end = function () {
           document.removeEventListener('keydown', end, true);
+          root.className = root.className.replace('fh-parting', '');
           if (el.parentNode) {
               el.parentNode.removeChild(el);
           }
       };
       document.addEventListener('keydown', end, true);
-      setTimeout(end, 1600);
+      setTimeout(end, 1700);
   };
   // (the engine of webOS TV 1.x-2.x starts without it: every frame counts there)
   if (/Chrome\//.test(navigator.userAgent)) {
-      var chosen = 'gleam';
-      try { chosen = JSON.parse(localStorage.getItem('meetube.v1.youtube.intro')) || chosen; } catch (e) { chosen = 'gleam'; }
+      var chosen = 'split';
+      try { chosen = JSON.parse(localStorage.getItem('meetube.v1.youtube.opening')) || chosen; } catch (e) { chosen = 'split'; }
       window.fhIntro(chosen);
   }
 </script>

@@ -630,5 +630,9 @@
 "it was refused ({})": "відмовлено ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube не вдалося відкрити вікно. Для показу потрібен OpenGL, який надає драйвер відеокарти: зазвичай допомагає оновлення драйвера.",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "У FHTube сталася помилка, і застосунок закриється. Історію та налаштування збережено.",
-"What happened is in": "Подробиці у файлі"
+"What happened is in": "Подробиці у файлі",
+"Who's watching?": "Хто дивиться?",
+"Add account": "Додати обліковий запис",
+"Guest": "Гість",
+"Switch account": "Змінити обліковий запис"
 }

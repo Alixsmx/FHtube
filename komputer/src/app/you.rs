@@ -157,6 +157,9 @@ impl App {
             if g.tonal(ui, None, "Manage account").clicked() {
                 ui.ctx().open_url(egui::OpenUrl::new_tab("https://www.youtube.com/account"));
             }
+            if account::CAN_SIGN_IN && g.tonal(ui, None, "Switch account").clicked() {
+                self.choosing = true;
+            }
             if g.tonal(ui, None, "Sign out").clicked() {
                 self.sign_out();
             }

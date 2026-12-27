@@ -13,26 +13,26 @@ use wry::{PageLoadEvent, WebContext, WebView, WebViewBuilder};
 
 const START: &str = "https://accounts.google.com/ServiceLogin?service=youtube&prompt=select_account&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26next%3D%252F";
 
-/// Opens the window from the app. The `Cookie` header; none when it was closed.
-pub fn ask() -> anyhow::Result<Option<String>> {
+/// Opens the window from the app, for account `n`. The `Cookie` header; none when it was closed.
+pub fn ask(n: usize) -> anyhow::Result<Option<String>> {
     // Another account may have been in it.
-    if let Some(b) = crate::session::browser().filter(|b| b.exists())
+    if let Some(b) = crate::session::browser(n).filter(|b| b.exists())
         && let Err(e) = std::fs::remove_dir_all(b)
     {
         log::warn!("the last sign-in's browser couldn't be removed: {e}");
     }
-    start("--sign-in")
+    start("--sign-in", n)
 }
 
 /// Has the browser that signed in renew the session. The `Cookie` header; none when it is signed out.
-pub fn renew() -> anyhow::Result<Option<String>> {
-    start("--renew")
+pub fn renew(n: usize) -> anyhow::Result<Option<String>> {
+    start("--renew", n)
 }
 
-fn start(how: &str) -> anyhow::Result<Option<String>> {
+fn start(how: &str, n: usize) -> anyhow::Result<Option<String>> {
     use std::os::windows::process::CommandExt;
     const NO_CONSOLE: u32 = 0x0800_0000;
-    let out = std::process::Command::new(std::env::current_exe()?).args([how, crate::lang::tr("Sign in to YouTube")]).stderr(std::process::Stdio::inherit()).creation_flags(NO_CONSOLE).output()?;
+    let out = std::process::Command::new(std::env::current_exe()?).args([how, crate::lang::tr("Sign in to YouTube"), &n.to_string()]).stderr(std::process::Stdio::inherit()).creation_flags(NO_CONSOLE).output()?;
     match out.status.code() {
         Some(0) => Ok(Some(String::from_utf8(out.stdout)?).filter(|s| !s.is_empty())),
         Some(LATE) => anyhow::bail!("youtube.com didn't open in time"),
@@ -57,7 +57,7 @@ pub fn run(unseen: bool) -> ! {
 
 fn window(unseen: bool) -> anyhow::Result<i32> {
     let events = EventLoop::<String>::with_user_event().build()?;
-    let mut app = SignIn { proxy: events.create_proxy(), web: None, context: WebContext::new(crate::session::browser()), code: 0, unseen, before: None, until: unseen.then(|| Instant::now() + Duration::from_secs(40)), opened: false };
+    let mut app = SignIn { proxy: events.create_proxy(), web: None, context: WebContext::new(crate::session::browser(std::env::args().nth(3).and_then(|n| n.parse().ok()).unwrap_or(0))), code: 0, unseen, before: None, until: unseen.then(|| Instant::now() + Duration::from_secs(40)), opened: false };
     events.run_app(&mut app)?;
     Ok(app.code)
 }

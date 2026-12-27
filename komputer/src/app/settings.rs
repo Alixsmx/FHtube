@@ -45,6 +45,9 @@ impl App {
     pub(super) fn home_settings(&mut self, ui: &mut Ui, g: &Glass) {
         section(ui, g, "Home", |ui| {
             setting(ui, g, "Open FHTube on", "The first page after starting", 470.0, |ui| pick(ui, g, &START, &mut self.settings.start));
+            if super::account::CAN_SIGN_IN {
+                setting(ui, g, "Choose an account at start", "After the opening, in place of the account used last", 60.0, |ui| drop(g.switch(ui, &mut self.settings.choose_account, "Choose an account at start")));
+            }
             setting(ui, g, "Topics", "Music, Gaming, News and the others above the videos", 60.0, |ui| drop(g.switch(ui, &mut self.settings.topics, "Topics")));
             setting(ui, g, "Watched lately", "The row of videos you watched last", 60.0, |ui| drop(g.switch(ui, &mut self.settings.lately, "Watched lately")));
             setting(ui, g, "Shorts on Home", "Their row under the first videos", 60.0, |ui| drop(g.switch(ui, &mut self.settings.home_shorts, "Shorts on Home")));

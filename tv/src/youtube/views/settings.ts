@@ -1694,7 +1694,8 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
         ]) },
         { title: tr('Theme'), settings: theme },
         { title: tr('Effects and motion'), settings: [
-            pref(tr('Opening'), tr('The animation when FHTube starts'), logoFile(LOGOS[0]), 'intro', [
+            pref(tr('Opening'), tr('The animation when FHTube starts'), logoFile(LOGOS[0]), 'opening', [
+                { value: 'split', name: tr('FH parts the screen'), note: '' },
                 { value: 'gleam', name: tr('Gleam'), note: '' },
                 { value: 'curtain', name: tr('Curtain'), note: '' },
                 { value: 'zoom', name: tr('Zoom in'), note: '' },
@@ -2394,7 +2395,8 @@ export class SettingsView implements View {
             self.addCategory(c);
         });
         // (History first: the account's own come and go after it)
-        this.accountOwn = ([historySetting(), tr('Link TV & phone')] as (Setting | string)[]).concat(foundOnNetwork() ? LINK : LINK.filter(function (way) { return !way.wifi; }));
+        this.accountOwn = ([historySetting(), pref(tr('Choose an account at start'), tr('What FHTube opens on, after its opening'), 'black.png', 'askWho',
+            onOff(tr('the accounts on this TV, a guest and Add account'), tr('straight into the account used last'))), tr('Link TV & phone')] as (Setting | string)[]).concat(foundOnNetwork() ? LINK : LINK.filter(function (way) { return !way.wifi; }));
         this.account = this.addCategory({ title: tr('Account & phone'), settings: this.accountOwn });
         // About; under it Update and Check for new versions, in a build that has the service's address, and Latest
         // problems

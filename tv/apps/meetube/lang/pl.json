@@ -1611,5 +1611,11 @@
  "How a screen comes when you pick it in the sidebar": "Jak pojawia się ekran wybrany na pasku",
  "Rises": "Wjeżdża z dołu",
  "Slides in": "Wjeżdża z boku",
- "Fades in": "Pojawia się płynnie"
+ "Fades in": "Pojawia się płynnie",
+ "FH parts the screen": "Rozsunięcie FH",
+ "Hold OK on a profile to sign it out": "Przytrzymaj OK na profilu, aby się wylogować",
+ "Choose an account at start": "Wybór konta przy starcie",
+ "What FHTube opens on, after its opening": "Co pokazuje się po animacji startu",
+ "the accounts on this TV, a guest and Add account": "konta na tym telewizorze, Gość i Dodaj konto",
+ "straight into the account used last": "od razu ostatnio używane konto"
 }

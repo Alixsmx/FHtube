@@ -630,5 +630,9 @@
 "it was refused ({})": "已遭拒絕 ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube 無法開啟視窗。它使用 OpenGL 顯示畫面，這需要顯示卡驅動程式支援：更新驅動程式通常可以解決。",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube 發生錯誤，必須關閉。您的記錄和設定都已保留。",
-"What happened is in": "詳細情況請見"
+"What happened is in": "詳細情況請見",
+"Who's watching?": "誰在觀看？",
+"Add account": "新增帳戶",
+"Guest": "訪客",
+"Switch account": "切換帳戶"
 }

@@ -630,5 +630,9 @@
 "it was refused ({})": "拒否されました ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube のウィンドウを開けませんでした。描画にはグラフィックス ドライバーが提供する OpenGL を使います。通常はドライバーの更新で解決します。",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube で不具合が発生したため終了します。履歴と設定は保存されています。",
-"What happened is in": "詳細は次のファイルにあります:"
+"What happened is in": "詳細は次のファイルにあります:",
+"Who's watching?": "視聴するユーザーを選択",
+"Add account": "アカウントを追加",
+"Guest": "ゲスト",
+"Switch account": "アカウントを切り替える"
 }

@@ -1,7 +1,7 @@
 // Settings › Effects and motion: what drifts behind the screens (a canvas over the page's colour, under the app), how
 // the focused tile stands out, how round the tiles are and how a screen comes (classes on the root: app.css by-focus-,
 // by-corners-, by-turn-), and the opening, which index.html plays before the app's script is read (it finds the choice
-// under youtube.intro).
+// under youtube.opening).
 // Speed: the canvas is drawn at half the page's size some 20 times a second, not at all while a video plays, the app
 // is away or the background is off; the rest is styles alone.
 
@@ -117,9 +117,9 @@ export function applyMotion(): void {
 
 /** The opening for the next start (index.html), and shown now where the page has one */
 export function applyIntro(now?: boolean): void {
-    save('youtube.intro', prefs().intro);
+    save('youtube.opening', prefs().opening);
     var play = (window as unknown as { fhIntro?: (kind: string) => void }).fhIntro;
     if (now && play) {
-        play(prefs().intro);
+        play(prefs().opening);
     }
 }

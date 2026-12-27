@@ -1314,7 +1314,7 @@ function letGo(ms?: number): void {
 
 /** Section id is a screen of rows (they can be drawn ahead from the stored ones: not Search's keyboard or Settings) */
 function hasRows(id: string): boolean {
-    return id !== 'search' && id !== 'settings';
+    return id !== 'search' && id !== 'settings' && id !== 'you';
 }
 
 /** The rail's items beside its focus, the one below first (none while a video shows or the app is out of sight:
@@ -1889,8 +1889,14 @@ function knowAccount(): void {
         }
         switchDone();
         logoAccount();
+        if (me && asksWho()) {
+            askAccount();
+        }
         if (!me) {
             guestChosen().then(function (guest) {
+                if (guest && asksWho()) {
+                    askAccount();
+                }
                 if (!guest) {
                     // An update of FHTube TV 1.x brings its accounts over first, without a new code (api/oldapp.ts)
                     takeOldSignIn().then(function (identity) {
@@ -2257,7 +2263,7 @@ function openAccounts(): void {
                 switchDone();
                 toast(tr('Could not switch the account. Try again.'), undefined, PROBLEM);
             });
-        });
+        }, function (p) { askSignOut(p, true); });
         accountsView.onShown = function (on) { whoLook('accounts', on); };
     }
     // If open in another section, move it here; focus starts on the current account, as in YouTube
@@ -2312,6 +2318,15 @@ function useAccount(identity: Identity, orElse?: () => void): void {
 /** For a guest, "Who's watching?" opens once until an account is used */
 var askedAccount = false;
 
+/** Whether this start of the app begins with "Who's watching?" (Settings › Account & phone; on by itself): once, and
+ * not where something was asked for as the app opened (a card's or another app's video, a home screen row) */
+var askedStart = false;
+function asksWho(): boolean {
+    var first = !askedStart;
+    askedStart = true;
+    return first && prefs().askWho && !startLink && !startRow;
+}
+
 function askAccount(): void {
     if (!askedAccount) {
         askedAccount = true;
@@ -2355,8 +2370,9 @@ function openOwnChannel(p: Profile): void {
 }
 
 /** Signs out after YouTube's question: the Google account with its brand accounts (also in YouTube's own app, which
- * shares them); then uses the most recent remaining account, or a guest */
-function askSignOut(p: Profile): void {
+ * shares them); then uses the most recent remaining account, or a guest. stay: asked for in "Who's watching?", which is
+ * shown again without it */
+function askSignOut(p: Profile, stay?: boolean): void {
     keptProfiles().then(function (list) {
         var google = googleOf(p, list);
         question.open({
@@ -2369,10 +2385,19 @@ function askSignOut(p: Profile): void {
                 toast(google.name ? tr('Signed out of {1}', google.name) : tr('Signed out'), 'check');
                 // Signed out either way: the app starts over (as a guest if no other account can be used)
                 keptProfiles().then(function (left) {
+                    // (another account's: the one in use goes on, the list without it)
+                    if (stay && accountsView && left[0] && left[0].current && screen() === accountsView) {
+                        accountsView.focusOn(null);
+                        accountsView.show();
+                        return;
+                    }
                     if (left.length) {
                         useAccount(left[0].identity, switched);
                     } else {
                         switched();
+                    }
+                    if (stay && left.length) {
+                        openAccounts();
                     }
                 }, switched);
             }, cannotSignOut);

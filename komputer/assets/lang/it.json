@@ -630,5 +630,9 @@
 "it was refused ({})": "è stato rifiutato ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube non è riuscito ad aprire la finestra. Usa OpenGL, che deve essere fornito dal driver grafico: di solito basta aggiornare il driver.",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube ha riscontrato un errore e deve chiudersi. La cronologia e le impostazioni sono conservate.",
-"What happened is in": "I dettagli sono in"
+"What happened is in": "I dettagli sono in",
+"Who's watching?": "Chi sta guardando?",
+"Add account": "Aggiungi account",
+"Guest": "Ospite",
+"Switch account": "Cambia account"
 }

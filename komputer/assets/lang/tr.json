@@ -630,5 +630,9 @@
 "it was refused ({})": "reddedildi ({})",
 "FHTube couldn't open its window. It draws with OpenGL, which the graphics driver has to offer: updating the driver usually helps.": "FHTube penceresini açamadı. Görüntü için ekran kartı sürücüsünün sunması gereken OpenGL'i kullanır: sürücüyü güncellemek genellikle işe yarar.",
 "FHTube ran into a bug and has to close. Your history and settings are kept.": "FHTube bir hatayla karşılaştı ve kapanması gerekiyor. Geçmişiniz ve ayarlarınız korundu.",
-"What happened is in": "Ayrıntıların bulunduğu dosya:"
+"What happened is in": "Ayrıntıların bulunduğu dosya:",
+"Who's watching?": "Kim izliyor?",
+"Add account": "Hesap ekle",
+"Guest": "Misafir",
+"Switch account": "Hesap değiştir"
 }

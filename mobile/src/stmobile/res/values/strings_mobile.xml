@@ -1007,4 +1007,9 @@
     <string name="fhtube_devices_tv">FHTube for Android TV and Google TV</string>
     <string name="fhtube_devices_send">Send the link to that device</string>
     <string name="fhtube_devices_same">Sign in with the same account everywhere: subscriptions, playlists, Watch later, likes and history are the same on every device, and a video goes on where you stopped.</string>
+    <string name="mobile_launch_split">FH parts the screen</string>
+    <string name="mobile_launch_split_desc">The letters pull the screen apart</string>
+    <string name="mobile_settings_choose_account">Choose an account at start</string>
+    <string name="mobile_settings_choose_account_desc">The accounts after the opening, in place of the one used last</string>
+    <string name="mobile_accounts_hold">Hold an account to sign it out</string>
 </resources>

@@ -180,6 +180,7 @@ icons! {
     HOME_FILL "home_fill"
     INFO "info"
     LANGUAGE "language"
+    LEAVE "leave"
     LIBRARY "library"
     LIKE "like"
     LIKE_FILL "like_fill"
@@ -201,6 +202,7 @@ icons! {
     PIN "pin"
     PLAY "play"
     PLAYLIST "playlist"
+    PLUS "plus"
     PREV "prev"
     QUEUE "queue"
     RAIL "rail"
@@ -640,7 +642,10 @@ impl Glass {
     /// Options side by side, the picked one on a pill. The one picked, when it changes.
     pub fn track(&self, ui: &mut Ui, options: &[&str], picked: usize) -> Option<usize> {
         let ws: Vec<f32> = options.iter().map(|o| ui.painter().layout_no_wrap(tr(o).to_owned(), semibold(14.0), self.text).size().x + 28.0).collect();
-        let (rect, _) = ui.allocate_exact_size(vec2(ws.iter().sum::<f32>(), 36.0), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(vec2(ws.iter().sum::<f32>() + 6.0, 42.0), Sense::hover());
+        // Its groove.
+        ui.painter().rect_filled(rect, 21.0, self.surf);
+        let rect = rect.shrink(3.0);
         let mut x = rect.left();
         let mut out = None;
         for (i, w) in ws.into_iter().enumerate() {

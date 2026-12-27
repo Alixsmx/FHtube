@@ -12,8 +12,8 @@ import androidx.core.content.ContextCompat;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /**
- * MEETUBE(launch): the launch animation (one of the avd_splash_* drawables, picked in Settings >
- * Customize theme > Launch animation), played over Home's first frame once per process. Not the
+ * MEETUBE(launch): the launch animation (FhSplit or one of the avd_splash_* drawables, picked in
+ * Settings > Customize theme > Launch animation), played over Home's first frame once per process. Not the
  * system splash's animated icon: vivo's launcher shows its own starting window and never plays it
  * (YouTube animates in-app the same way).
  */
@@ -24,8 +24,11 @@ public final class LaunchSplash {
     public static final int TRACE = 3;
     public static final int PILL = 4;
     public static final int RIPPLE = 5;
+    /** F and H part the screen (FhSplit): the one every FHTube opens with. */
+    public static final int SPLIT = 6;
     private static final String PREFS = "launch_splash";
     private static final String STYLE = "style";
+    private static final String CHOOSE_ACCOUNT = "choose_account";
     private static final long PLAY_MS = 480; // every avd_splash_*'s length
     private static final long FADE_MS = 180;
     private static boolean sPlayed;
@@ -34,7 +37,7 @@ public final class LaunchSplash {
     }
 
     public static int style(Context context) {
-        return prefs(context).getInt(STYLE, GLASS_TILE);
+        return prefs(context).getInt(STYLE, SPLIT);
     }
 
     public static void setStyle(Context context, int style) {
@@ -66,6 +69,17 @@ public final class LaunchSplash {
         sPlayed = true;
         int style = style(activity);
         if (style == OFF) {
+            chooseAccount(activity);
+            return;
+        }
+        ViewGroup window = (ViewGroup) activity.getWindow().getDecorView();
+        if (style == SPLIT) {
+            FhSplit split = new FhSplit(activity);
+            window.addView(split, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            split.play(activity.findViewById(android.R.id.content), () -> {
+                window.removeView(split);
+                chooseAccount(activity);
+            });
             return;
         }
         ImageView splash = new ImageView(activity);
@@ -73,10 +87,28 @@ public final class LaunchSplash {
         splash.setScaleType(ImageView.ScaleType.CENTER);
         splash.setImageResource(drawable(style));
         splash.setClickable(true); // nothing under it takes a tap before it is gone
-        ((ViewGroup) activity.getWindow().getDecorView()).addView(splash,
+        window.addView(splash,
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ((Animatable) splash.getDrawable()).start();
         splash.animate().alpha(0f).setStartDelay(PLAY_MS).setDuration(FADE_MS).setInterpolator(Motion.STANDARD)
-                .withEndAction(() -> ((ViewGroup) splash.getParent()).removeView(splash));
+                .withEndAction(() -> {
+                    window.removeView(splash);
+                    chooseAccount(activity);
+                });
+    }
+
+    /** Settings > "Choose an account at start": the accounts as the app opens, not the one used last. */
+    private static void chooseAccount(Activity activity) {
+        if (choosesAccount(activity) && !activity.isFinishing()) {
+            com.newtube.mobile.ui.browse.AccountsSheet.show(activity, () -> { });
+        }
+    }
+
+    public static boolean choosesAccount(Context context) {
+        return prefs(context).getBoolean(CHOOSE_ACCOUNT, false);
+    }
+
+    public static void setChoosesAccount(Context context, boolean on) {
+        prefs(context).edit().putBoolean(CHOOSE_ACCOUNT, on).apply();
     }
 }

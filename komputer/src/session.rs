@@ -2,12 +2,20 @@
 //! where they are kept (encrypted by Windows for this user). They only ever go to youtube.com.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const ORIGIN: &str = "https://www.youtube.com";
 
 type Cookies = Vec<(String, String)>;
+
+/// How many accounts are kept side by side, each with its own file and browser.
+pub const MOST: usize = 4;
+/// The one in use, or used last.
+static SLOT: AtomicUsize = AtomicUsize::new(0);
+/// What the file `account` says when nobody of them is: a guest.
+const GUEST: &str = "guest";
 
 /// Shared by every request; empty while signed out.
 #[derive(Clone, Default)]
@@ -16,28 +24,50 @@ pub struct Session(Arc<Mutex<Cookies>>);
 impl Session {
     /// The one kept from last time, if there is one.
     pub fn load() -> Self {
-        let cookies = file().and_then(|f| std::fs::read(f).ok()).and_then(|b| dpapi(&b, false)).and_then(|b| String::from_utf8(b).ok());
-        Self(Arc::new(Mutex::new(parse(&cookies.unwrap_or_default()))))
+        let last = data_dir().and_then(|d| std::fs::read_to_string(d.join("account")).ok()).unwrap_or_default();
+        SLOT.store(last.trim().parse().ok().filter(|n| *n < MOST).unwrap_or(0), Ordering::Relaxed);
+        Self(Arc::new(Mutex::new(if last.trim() == GUEST { Vec::new() } else { kept(slot()) })))
+    }
+
+    /// On to another account kept here, or to none.
+    pub fn switch(&self, to: Option<usize>) {
+        let mut cookies = self.0.lock().unwrap();
+        if let Some(n) = to {
+            SLOT.store(n, Ordering::Relaxed);
+        }
+        *cookies = to.map(kept).unwrap_or_default();
+        remember(to);
     }
 
     pub fn signed_in(&self) -> bool {
         secret(&self.0.lock().unwrap()).is_some()
     }
 
-    /// Takes the cookies the sign-in window came back with. Whether they are a session.
-    pub fn sign_in(&self, header: &str) -> bool {
+    /// Takes the cookies the sign-in window came back with, as account `n`. Whether they are a session:
+    /// if not, all stays as it was.
+    pub fn sign_in(&self, header: &str, n: usize) -> bool {
+        let new = parse(header);
+        if secret(&new).is_none() {
+            return false;
+        }
         let mut cookies = self.0.lock().unwrap();
-        *cookies = parse(header);
+        SLOT.store(n, Ordering::Relaxed);
+        *cookies = new;
         save(&cookies);
-        secret(&cookies).is_some()
+        remember(Some(n));
+        true
     }
 
-    pub fn sign_out(&self) {
-        self.0.lock().unwrap().clear();
-        if let Some(f) = file() {
+    /// Account `n` is no longer kept here.
+    pub fn sign_out(&self, n: usize) {
+        let mut cookies = self.0.lock().unwrap();
+        if n == slot() {
+            cookies.clear();
+        }
+        if let Some(f) = file(n) {
             let _ = std::fs::remove_file(f);
         }
-        forget_browser();
+        forget_browser(n);
     }
 
     /// Takes what the browser has now for the session that had `sent`. Whether Google changed it.
@@ -141,19 +171,52 @@ pub fn data_dir() -> Option<PathBuf> {
     }
 }
 
+/// The account in use, or used last.
+pub fn slot() -> usize {
+    SLOT.load(Ordering::Relaxed)
+}
+
+/// The accounts kept here.
+pub fn all() -> Vec<usize> {
+    (0..MOST).filter(|n| file(*n).is_some_and(|f| f.exists())).collect()
+}
+
+/// The place for one more; none when it is full.
+pub fn free() -> Option<usize> {
+    (0..MOST).find(|n| !file(*n).is_some_and(|f| f.exists()))
+}
+
+/// The first is where the only one was before there were more.
+fn place(what: &str, n: usize) -> Option<PathBuf> {
+    Some(data_dir()?.join(if n == 0 { what.to_owned() } else { format!("{what}-{n}") }))
+}
+
+fn kept(n: usize) -> Cookies {
+    let cookies = file(n).and_then(|f| std::fs::read(f).ok()).and_then(|b| dpapi(&b, false)).and_then(|b| String::from_utf8(b).ok());
+    parse(&cookies.unwrap_or_default())
+}
+
+/// Who the next start begins with.
+fn remember(who: Option<usize>) {
+    let Some(d) = data_dir().filter(|_| !cfg!(test)) else { return };
+    if let Err(e) = std::fs::write(d.join("account"), who.map_or(GUEST.to_owned(), |n| n.to_string())) {
+        log::warn!("the account in use couldn't be kept: {e}");
+    }
+}
+
 /// The sign-in window's browser, kept while signed in: Google ties a session to a key that only the browser
 /// that signed in has, and ends one that isn't renewed with it.
-pub fn browser() -> Option<PathBuf> {
-    Some(data_dir()?.join("browser"))
+pub fn browser(n: usize) -> Option<PathBuf> {
+    place("browser", n)
 }
 
 /// Takes that browser away, once it is no longer running.
-pub fn forget_browser() {
-    let Some(dir) = browser().filter(|d| d.exists()) else { return };
+pub fn forget_browser(n: usize) {
+    let Some(dir) = browser(n).filter(|d| d.exists()) else { return };
     std::thread::spawn(move || {
         for _ in 0..60 {
             // Signed in again meanwhile.
-            if file().is_some_and(|f| f.exists()) || std::fs::remove_dir_all(&dir).is_ok() || !dir.exists() {
+            if file(n).is_some_and(|f| f.exists()) || std::fs::remove_dir_all(&dir).is_ok() || !dir.exists() {
                 return;
             }
             std::thread::sleep(std::time::Duration::from_secs(1));
@@ -162,12 +225,12 @@ pub fn forget_browser() {
     });
 }
 
-fn file() -> Option<PathBuf> {
-    Some(data_dir()?.join("session"))
+fn file(n: usize) -> Option<PathBuf> {
+    place("session", n)
 }
 
 fn save(cookies: &Cookies) {
-    let Some((f, sealed)) = file().zip(dpapi(header(cookies).as_bytes(), true)) else { return };
+    let Some((f, sealed)) = file(slot()).zip(dpapi(header(cookies).as_bytes(), true)) else { return };
     let kept = f.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(f, sealed));
     if let Err(e) = kept {
         log::warn!("the session couldn't be kept: {e}");
@@ -252,6 +315,14 @@ mod tests {
         assert!(s.replace("SAPISID=a", "SAPISID=a; __Secure-1PSIDTS=2"));
         assert!(!s.replace("SAPISID=a", "SAPISID=a; __Secure-1PSIDTS=2; SIDCC=3"));
         assert_eq!(header(&s.0.lock().unwrap()), "SAPISID=a; __Secure-1PSIDTS=2; SIDCC=3");
+    }
+
+    #[test]
+    fn the_first_account_stays_where_the_only_one_was() {
+        let name = |n| place("session", n).map(|p| p.file_name().unwrap().to_str().unwrap().to_owned());
+        if data_dir().is_some() {
+            assert_eq!([name(0), name(1), name(3)].map(Option::unwrap), ["session", "session-1", "session-3"]);
+        }
     }
 
     #[cfg(windows)]

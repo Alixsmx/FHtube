@@ -62,6 +62,8 @@ fn card_text() -> f32 {
 const PAD: f32 = 24.0;
 /// The rail with its names.
 const RAIL_W: f32 = 200.0;
+/// From the rail's glass to its rows.
+const RAIL_IN: f32 = 5.0;
 /// Ambient mode's speeds: every how many seconds it looks at the video.
 const AMBIENT: [(&str, f64); 4] = [("Instant", 0.1), ("Fast", 0.5), ("Normal", 2.0), ("Slow", 4.0)];
 const HISTORY_MAX: usize = 300;
@@ -125,9 +127,10 @@ enum Msg {
     Wash(String, Option<egui::ColorImage>),
     /// The sign-in window closed, with the session's cookies unless it was given up.
     #[cfg_attr(not(windows), allow(dead_code))]
-    SignedIn(anyhow::Result<Option<String>>),
-    Account(anyhow::Result<yt::Account>),
-    Later(Vec<Video>),
+    SignedIn(usize, anyhow::Result<Option<String>>),
+    /// Of the account in use when it was asked: `App::turn`.
+    Account(u32, anyhow::Result<yt::Account>),
+    Later(u32, Vec<Video>),
     /// Whether there is a newer version, and whether that was asked for in Settings.
     Update(anyhow::Result<Option<Update>>, bool),
     /// A phone asks for something.
@@ -220,6 +223,8 @@ struct Settings {
     tell_place: bool,
     /// The place in `START`: the page the app opens on.
     start: usize,
+    /// "Who's watching?" comes before it.
+    choose_account: bool,
     /// The rail's pages in order, and whether each shows; those not named follow.
     rail: Vec<(String, bool)>,
     rail_right: bool,
@@ -266,7 +271,7 @@ struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { language: String::new(), volume: 100.0, muted: false, speed: 1.0, max_height: 1080, autoplay: true, next_delay: 10, sponsorblock: true, incognito: false, tell_place: true, start: 0, rail: Vec::new(), rail_right: false, clock: 1, lately: true, home_shorts: true, topics: true, comments: true, step: 5, on_top: false, pause_hidden: false, clipboard: true, captions: false, caption: String::new(), theme: 0, accent: glass::DEFAULT_ACCENT, cinema: false, accent_from_video: true, rail_open: false, mini_corner: 3, card_glow: true, preview: true, search_glow: true, ambient: true, ambient_speed: 1, look: Default::default(), sound: Default::default() }
+        Self { language: String::new(), volume: 100.0, muted: false, speed: 1.0, max_height: 1080, autoplay: true, next_delay: 10, sponsorblock: true, incognito: false, tell_place: true, start: 0, choose_account: false, rail: Vec::new(), rail_right: false, clock: 1, lately: true, home_shorts: true, topics: true, comments: true, step: 5, on_top: false, pause_hidden: false, clipboard: true, captions: false, caption: String::new(), theme: 0, accent: glass::DEFAULT_ACCENT, cinema: false, accent_from_video: true, rail_open: false, mini_corner: 3, card_glow: true, preview: true, search_glow: true, ambient: true, ambient_speed: 1, look: Default::default(), sound: Default::default() }
     }
 }
 
@@ -329,6 +334,12 @@ pub struct App {
     you: you::You,
     /// When the opening began; negative before its first frame, none once it is over.
     intro: Option<f64>,
+    /// Who the accounts kept here are (`session::all`), as YouTube last said.
+    accounts: std::collections::BTreeMap<usize, yt::Account>,
+    /// "Who's watching?" is shown.
+    choosing: bool,
+    /// Counts the changes of account.
+    turn: u32,
     /// The page shown, since when, how deep it is, and the way it came.
     turned: Option<(Page, f64, usize, f32)>,
     /// The link last seen on the clipboard.
@@ -459,6 +470,9 @@ impl App {
             replay_story: Default::default(),
             you: Default::default(),
             intro: (!cfg!(test) && !quiet).then_some(-1.0),
+            accounts: get("accounts").and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
+            choosing: false,
+            turn: 0,
             turned: None,
             copied: String::new(),
             offer: None,
@@ -515,6 +529,7 @@ impl App {
         if app.signed_in() {
             app.load_account();
         }
+        app.choosing = app.settings.choose_account && account::CAN_SIGN_IN && !cfg!(test) && !quiet && std::env::args().nth(1).is_none();
         app
     }
 
@@ -884,15 +899,18 @@ impl App {
                     }
                     self.washes.insert(id, wash);
                 }
-                Msg::SignedIn(c) => self.signed_in_with(c),
-                Msg::Account(Ok(a)) => {
+                Msg::SignedIn(n, c) => self.signed_in_with(n, c),
+                // Somebody else's by now.
+                Msg::Account(turn, _) | Msg::Later(turn, _) if turn != self.turn => {}
+                Msg::Account(_, Ok(a)) => {
+                    self.know_account(&a);
                     self.account = self.signed_in().then_some(a);
                     // Just after signing in, YouTube Music may not have taken the session yet.
                     self.tune.signed = false;
                 }
-                Msg::Account(Err(e)) if self.signed_in() => log::warn!("account: {e:#}"),
-                Msg::Account(Err(_)) => self.session_over(),
-                Msg::Later(v) => self.later = v,
+                Msg::Account(_, Err(e)) if self.signed_in() => log::warn!("account: {e:#}"),
+                Msg::Account(_, Err(_)) => self.session_over(),
+                Msg::Later(_, v) => self.later = v,
                 Msg::Replay(got) => self.told_replay(got),
                 Msg::You(part, got) => self.told_you(part, got),
                 Msg::Track(id, track) => {
@@ -1247,9 +1265,9 @@ impl App {
         }
         let g = Glass::of(ui);
         let page = self.page();
-        let rect = ui.max_rect();
+        let rect = ui.max_rect().shrink2(vec2(RAIL_IN, 0.0));
         let mut y = rect.top();
-        if g.icon_button(ui, icon::RAIL, 44.0, false, if self.settings.rail_open { "Icons only" } else { "Show names" }).clicked() {
+        if g.icon_button(&mut ui.new_child(UiBuilder::new().max_rect(rect)), icon::RAIL, 44.0, false, if self.settings.rail_open { "Icons only" } else { "Show names" }).clicked() {
             self.settings.rail_open = !self.settings.rail_open;
         }
         y += 44.0 + PAD;
@@ -1261,6 +1279,7 @@ impl App {
         }
         rows.extend([(icon::DOWNLOAD, icon::DOWNLOAD, "Downloads", Page::Downloads), (icon::REPLAY, icon::REPLAY, "FH Replay", Page::Replay)]);
         let rows = self.ordered(rows);
+        rail_glass(ui, &g, rect, y, rows.len());
         for (off, on, label, target) in rows {
             let here = page == target || (target == Page::Shorts && matches!(page, Page::Short(_)));
             let row = Rect::from_min_size(pos2(rect.left(), y), vec2(rect.width(), 44.0));
@@ -1269,7 +1288,7 @@ impl App {
             }
             y += 48.0;
         }
-        let settings = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 44.0), rect.max);
+        let settings = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 44.0 - RAIL_IN), rect.max - vec2(0.0, RAIL_IN));
         if rail_item(ui, &g, settings, "Settings", matches!(page, Page::Settings(_)), open, |ui, c, ink| {
             paint_icon(ui, icon::SETTINGS, c, 22.0, ink);
             if self.update.is_some() {
@@ -1552,6 +1571,11 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(1360.0, 860.0)));
             ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos2(60.0, 40.0)));
         }
+        if self.choosing {
+            self.who(ui, &g, win);
+            self.intro(&ctx, win);
+            return;
+        }
         if self.pip {
             self.pip_view(ui, win);
             return;
@@ -1593,7 +1617,7 @@ impl eframe::App for App {
         if !cinema {
             // A small window has no room for the names beside a Short.
             let open = if watching || (win.width() < 1000.0 && matches!(page, Page::Short(_))) { 0.0 } else { opened };
-            let w = egui::lerp(44.0..=RAIL_W, open);
+            let w = egui::lerp(44.0..=RAIL_W, open) + 2.0 * RAIL_IN;
             if self.settings.rail_right {
                 let (rest, rail) = area.split_left_right_at_x(area.right() - w);
                 bare(ui, "rail", rail, |ui| self.rail(ui, open));
@@ -1669,7 +1693,7 @@ impl eframe::App for App {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         let [tube, tune] = self.tune.recents(&self.recent);
-        for (key, value) in [("history", serde_json::to_string(&self.history)), ("saved", serde_json::to_string(&self.saved)), ("pinned", serde_json::to_string(&self.pinned)), ("left", serde_json::to_string(&self.left)), ("recent", serde_json::to_string(tube)), ("fhtune_recent", serde_json::to_string(tune)), ("fhtune", serde_json::to_string(&self.tune.kept)), ("downloads", serde_json::to_string(&self.downloads.items)), ("settings", serde_json::to_string(&self.settings))] {
+        for (key, value) in [("history", serde_json::to_string(&self.history)), ("saved", serde_json::to_string(&self.saved)), ("pinned", serde_json::to_string(&self.pinned)), ("left", serde_json::to_string(&self.left)), ("recent", serde_json::to_string(tube)), ("fhtune_recent", serde_json::to_string(tune)), ("fhtune", serde_json::to_string(&self.tune.kept)), ("downloads", serde_json::to_string(&self.downloads.items)), ("accounts", serde_json::to_string(&self.accounts)), ("settings", serde_json::to_string(&self.settings))] {
             if let Ok(v) = value {
                 storage.set_string(key, v);
             }
@@ -1715,6 +1739,14 @@ fn turned(ui: &mut Ui, rect: Rect, (shows, off): (f32, egui::Vec2), add: impl Fn
         child.multiply_opacity(shows);
     }
     add(&mut child);
+}
+
+/// The rail's two panels of glass: its `n` pages from `y` on, and FHTune with the settings at the bottom.
+fn rail_glass(ui: &Ui, g: &Glass, rect: Rect, y: f32, n: usize) {
+    for (from, to) in [(y, y + 48.0 * n as f32 - 4.0), (rect.bottom() - RAIL_IN - 92.0, rect.bottom() - RAIL_IN)] {
+        let r = Rect::from_x_y_ranges(rect.x_range(), from..=to).expand(RAIL_IN);
+        g.glass(ui.painter(), r, 27.0, g.surf);
+    }
 }
 
 /// A row of the rail: what `mark` draws, and the label as far as the rail is `open`.

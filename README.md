@@ -73,13 +73,13 @@ Dotknij logo na górze, a FHTube zamieni się w odtwarzacz muzyki. Drugie dotkni
 
 ## Telewizor i komputer
 
-<img src="grafika/tv.webp" alt="FHTube TV: profil obsługiwany pilotem">
+<img src="grafika/tv.webp" alt="FHTube TV: wybór konta po uruchomieniu">
 
-**FHTube TV** (Android TV i Google TV, Android 7 lub nowszy) ma układ pod pilota: duże kafelki, pasek boczny, własne skróty przycisków. Są konta, subskrypcje, historia, pobieranie, SponsorBlock, DeArrow, napisy, korektor, Replay, Incognito, wyłącznik czasowy i ponad sto ustawień. Logujesz się kodem, który wpisujesz na telefonie.
+**FHTube TV** (Android TV i Google TV, Android 7 lub nowszy) ma układ pod pilota: duże kafelki, pasek boczny, własne skróty przycisków. Po animacji FH wybierasz, kto ogląda: do 4 kont i Gość. Są też subskrypcje, historia, pobieranie, SponsorBlock, DeArrow, napisy, korektor, Replay, Incognito, wyłącznik czasowy i ponad sto ustawień. Logujesz się kodem, który wpisujesz na telefonie.
 
-<img src="grafika/pc.webp" alt="FHTube na Windows: ustawienia animacji i tła">
+<img src="grafika/pc.webp" alt="FHTube na Windows: szklany pasek boczny i ustawienia">
 
-**FHTube na Windows** to lekki, natywny program ze stroną profilu, animacjami i dziesiątkami ustawień wyglądu: filmy do 4K, Shorts, FHTune z tekstami, pobieranie do MP4 i MP3, korektor i dźwięk przestrzenny, sterowanie telefonem, Replay i Incognito. Może też otwierać linki YouTube zamiast przeglądarki (Ustawienia > Linki i uruchamianie).
+**FHTube na Windows** to lekki, natywny program z 4 kontami przełączanymi jednym kliknięciem, stroną profilu, animacjami i dziesiątkami ustawień wyglądu: filmy do 4K, Shorts, FHTune z tekstami, pobieranie do MP4 i MP3, korektor i dźwięk przestrzenny, sterowanie telefonem, Replay i Incognito. Może też otwierać linki YouTube zamiast przeglądarki (Ustawienia > Linki i uruchamianie).
 
 Obie aplikacje sprawdzają nową wersję co minutę, tak jak telefon.
 
