@@ -16,9 +16,9 @@ const LASTS: f64 = 1.5;
 const F: [(f32, f32); 16] = [(295.0, 153.2), (291.1, 153.8), (287.6, 154.8), (284.3, 156.3), (281.4, 158.3), (278.7, 160.9), (274.1, 167.3), (183.5, 373.3), (241.9, 349.4), (271.1, 283.4), (321.2, 281.1), (347.6, 240.8), (289.1, 240.8), (309.6, 197.0), (417.0, 195.2), (444.9, 153.2)];
 const H: [(f32, f32); 12] = [(494.5, 154.4), (457.2, 238.5), (413.4, 239.1), (426.3, 208.7), (372.0, 234.9), (320.0, 342.9), (365.6, 340.6), (394.2, 279.2), (440.9, 278.7), (414.6, 338.3), (460.1, 335.3), (546.5, 136.9)];
 const LEAN: f32 = 0.44;
-/// The split's length, and when in it the halves let go.
-const SPLIT: f64 = 1.65;
-const PARTS: f64 = 0.44;
+/// The letters' way in and their rest, in seconds, before they part; and how far the curtain's sides trail.
+const MEET: f64 = 0.73;
+const TRAILS: f32 = 0.24;
 const MARK: (&str, &[u8]) = ("bytes://fh-mark.png", include_bytes!("../../assets/mark.png"));
 /// Its width to its height.
 const SHAPE: f32 = 23.0 / 15.0;
@@ -28,9 +28,10 @@ pub(super) fn out(t: f64) -> f32 {
     1.0 - (1.0 - t.clamp(0.0, 1.0) as f32).powi(4)
 }
 
-/// 0 to 1: holds back, then goes at once and lands softly.
-fn ease(t: f32) -> f32 {
-    if t < 0.32 { 0.5 * (t / 0.32).powi(4) } else { 1.0 - 0.5 * ((1.0 - t) / 0.68).powi(4) }
+/// 0 to 1, gently at both ends.
+fn soft(t: f32) -> f32 {
+    let (a, b) = (t.clamp(0.0, 1.0).powf(2.4), (1.0 - t.clamp(0.0, 1.0)).powf(2.4));
+    a / (a + b)
 }
 
 /// 0 to 1, slow at both ends.
@@ -179,7 +180,9 @@ impl App {
         }
         // From the first frame shown, not from the process' start.
         let began = if began < 0.0 { *self.intro.insert(now) } else { began };
-        let t = (now - began) / if kind == 0 { SPLIT } else { LASTS };
+        let (sec, parts) = (now - began, f64::from(look.parting.clamp(9, 20)) / 10.0);
+        let part = ((sec - MEET) / parts).clamp(0.0, 1.0);
+        let t = sec / if kind == 0 { MEET + parts } else { LASTS };
         // A click or a key is in a hurry.
         if t >= 1.0 || ctx.input(|i| i.pointer.any_pressed() || i.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. }))) {
             self.intro = None;
@@ -196,31 +199,46 @@ impl App {
         };
         let size = win.width().min(win.height() * 1.4) * 0.24;
         match kind {
-            // F and H meet, then part along their own lean, each pulling its half of the window away.
+            // F and H meet, then part along their own lean, each taking its half of a waving curtain along.
             0 => {
                 let (w, h) = (win.width(), win.height());
-                let far = h.max(w * 0.7) * 1.12 * ease(((t - PARTS) / (1.0 - PARTS)).clamp(0.0, 1.0) as f32);
-                let along = |by: f32| vec2(-by * LEAN, by);
-                let (reach, lift) = (h * 1.3, w * 0.05);
-                let mid = |y: f32| c.x + (h / 2.0 - y) * LEAN;
-                let at = |x: f32, y: f32| pos2(x, win.top() + y);
-                let halves = [
-                    (along(far), [at(mid(-lift) + 1.0, -lift), at(mid(reach) + 1.0, reach), at(win.left() - reach, reach), at(win.left() - reach, lift)]),
-                    (along(-far), [at(mid(h + lift), h + lift), at(mid(h - reach), h - reach), at(win.right() + reach, h - reach), at(win.right() + reach, h - lift)]),
-                ];
-                let edge = red.gamma_multiply((1.0 - gone) * if far > 0.0 { 1.0 } else { 0.0 });
-                for (by, q) in &halves {
-                    let q = q.map(|v| v + *by);
-                    p.add(egui::Shape::convex_polygon(q.to_vec(), Color32::BLACK, egui::Stroke::NONE));
-                    p.line_segment([q[0], q[1]], egui::Stroke::new(2.0, edge));
-                    p.line_segment([q[0], q[3]], egui::Stroke::new(2.0, edge));
-                }
+                let (part, q) = (part as f32, soft(part as f32 / (1.0 - TRAILS)));
                 let unit = w.min(h * 1.6) * 0.32 / 363.0;
-                let (come, lean) = (out(t / 0.3), inout((t - 0.3) / 0.14));
-                // From apart, then a breath the other way before they go.
-                let off = 70.0 * unit * (1.0 - come) - 7.0 * unit * lean;
-                for (by, way, letter) in [(halves[0].0, 1.0, &F[..]), (halves[1].0, -1.0, &H[..])] {
-                    let shape: Vec<_> = letter.iter().map(|(x, y)| c + unit * vec2(x - 365.0, y - 255.0) + by + along(off * way)).collect();
+                let (high, along) = (150.0 * unit, |by: f32| vec2(-by * LEAN, by));
+                let far = h / 2.0 + high + 60.0 * unit;
+                let sway = (part * std::f32::consts::PI).sin();
+                for way in [-1.0, 1.0] {
+                    // Its edge: a wave between the letters, whose sides trail a little.
+                    let hem: Vec<_> = (0..=64)
+                        .map(|i| {
+                            let x = w * i as f32 / 64.0;
+                            let a = x - w / 2.0;
+                            let m = a + way * LEAN * far * q;
+                            let off = ((m + way * 50.0 * unit).abs() / (w * 0.75)).min(1.0);
+                            let y = high * (m / (55.0 * unit)).tanh() + h * 0.018 * (m / w * 7.2).sin() + h * 0.03 * sway * (a / w * 8.2 - part * 7.0).sin()
+                                + way * (far * soft((part - TRAILS * off * off * (3.0 - 2.0 * off)) / (1.0 - TRAILS)) - 2.0);
+                            pos2(win.left() + x, c.y + y)
+                        })
+                        .collect();
+                    let mut cloth = egui::Mesh::default();
+                    let end = if way > 0.0 { win.bottom() + 9.0 } else { win.top() - 9.0 };
+                    for (i, v) in hem.iter().enumerate() {
+                        // Beyond the window's edge there is nothing left to cover.
+                        cloth.colored_vertex(if way > 0.0 { pos2(v.x, v.y.min(end)) } else { pos2(v.x, v.y.max(end)) }, Color32::BLACK);
+                        cloth.colored_vertex(pos2(v.x, end), Color32::BLACK);
+                        if i > 0 {
+                            let k = 2 * i as u32;
+                            cloth.add_triangle(k - 2, k - 1, k);
+                            cloth.add_triangle(k - 1, k, k + 1);
+                        }
+                    }
+                    p.add(cloth);
+                    p.add(egui::Shape::line(hem, egui::Stroke::new(1.2, Color32::WHITE.gamma_multiply(0.3 * sway))));
+                }
+                let (come, breath) = (out(sec / 0.5), soft(((sec - 0.5) / (MEET - 0.5)) as f32) * (1.0 - q));
+                let off = far * q + unit * (70.0 * (1.0 - come) - 7.0 * breath);
+                for (way, letter) in [(1.0, &F[..]), (-1.0, &H[..])] {
+                    let shape: Vec<_> = letter.iter().map(|(x, y)| c + unit * vec2(x - 365.0, y - 255.0) + along(off * way)).collect();
                     filled(&p, &shape, Color32::WHITE.gamma_multiply(come));
                 }
             }

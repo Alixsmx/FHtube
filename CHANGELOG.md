@@ -1,5 +1,10 @@
 # Zmiany w FHTube
 
+## 1.7.0
+
+- **Płynniejsza animacja FH:** litery odciągają falującą, czarną kurtynę, bez czerwonych linii i bez prostego cięcia
+- **Czas animacji do wyboru:** od 0,9 do 2,0 s co 0,1 s, z podglądem w ustawieniach na telefonie, telewizorze i komputerze
+
 ## 1.6.0
 
 - **Animacja FH na start:** litery F i H spotykają się, a potem rozsuwają ekran: jedna w dół, druga w górę. Taka sama na telewizorze, komputerze i telefonie

@@ -45,6 +45,8 @@ pub(super) struct Look {
     /// Places in `motion`'s lists.
     /// (`intro` before 1.6, when the split came)
     pub(super) opening: usize,
+    /// How long the FH opening takes to part, in tenths of a second.
+    pub(super) parting: u8,
     pub(super) turn: usize,
     pub(super) pace: usize,
     pub(super) sky: usize,
@@ -63,7 +65,7 @@ pub(super) struct Look {
 
 impl Default for Look {
     fn default() -> Self {
-        Self { black: false, radius: 12, still: false, cards: 1, font: 0, font_file: String::new(), frost: 0, blur: 13, seek: None, thumb: 0, thumb_file: String::new(), seek_glow: true, mini: 100, icon: 0, ground: 1, loader: 0, opening: 0, turn: 0, pace: 1, sky: 0, sky_power: 60, tone: 0, strength: 1, gap: 24, lines: 1, byline: true, views: true, lengths: true, progress: true, hover: 1 }
+        Self { black: false, radius: 12, still: false, cards: 1, font: 0, font_file: String::new(), frost: 0, blur: 13, seek: None, thumb: 0, thumb_file: String::new(), seek_glow: true, mini: 100, icon: 0, ground: 1, loader: 0, opening: 0, parting: 9, turn: 0, pace: 1, sky: 0, sky_power: 60, tone: 0, strength: 1, gap: 24, lines: 1, byline: true, views: true, lengths: true, progress: true, hover: 1 }
     }
 }
 
@@ -313,6 +315,14 @@ impl App {
                     self.intro = Some(-1.0);
                 }
             });
+            if self.settings.look.opening == 0 {
+                setting(ui, g, "How long it parts", "The curtain F and H take with them", 290.0, |ui| {
+                    if g.tonal(ui, None, "Show").clicked() {
+                        self.intro = Some(-1.0);
+                    }
+                    slider(ui, g, &mut self.settings.look.parting, 9..=20, "s", "How long it parts");
+                });
+            }
             setting(ui, g, "From page to page", "How the next page comes", 400.0, |ui| pick(ui, g, &motion::TURNS, &mut self.settings.look.turn));
             setting(ui, g, "Pace", "", 260.0, |ui| pick(ui, g, &motion::PACES.map(|p| p.0), &mut self.settings.look.pace));
             setting(ui, g, "Cards under the pointer", "", 400.0, |ui| pick(ui, g, &["Still", "Rise", "Grow", "Frame"], &mut self.settings.look.hover));
@@ -486,7 +496,9 @@ pub(super) fn slider(ui: &mut Ui, g: &Glass, value: &mut u8, range: std::ops::Ra
     }
     resp.widget_info(|| WidgetInfo::slider(true, v as f64, tr(name)));
     resp.on_hover_cursor(CursorIcon::PointingHand);
-    ui.label(RichText::new(format!("{v}{unit}")).font(glass::semibold(14.0)).color(g.weak));
+    // In tenths.
+    let text = if unit == "s" { format!("{}.{} s", v / 10, v % 10) } else { format!("{v}{unit}") };
+    ui.label(RichText::new(text).font(glass::semibold(14.0)).color(g.weak));
 }
 
 /// A row of colours, and any other from a picker. The one picked, when it changes.

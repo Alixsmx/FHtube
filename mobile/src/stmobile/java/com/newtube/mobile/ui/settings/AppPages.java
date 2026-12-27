@@ -304,6 +304,8 @@ public final class AppPages {
                         style -> com.newtube.mobile.ui.common.LaunchSplash.setStyle(context, style)),
                 96, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH));
 
+        rows.add(Tiles.splitTime(context.getString(R.string.mobile_settings_split_time)));
+
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_choose_account),
                 context.getString(R.string.mobile_settings_choose_account_desc),
                 () -> com.newtube.mobile.ui.common.LaunchSplash.choosesAccount(context),

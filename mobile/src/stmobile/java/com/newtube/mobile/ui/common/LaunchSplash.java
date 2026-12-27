@@ -28,6 +28,7 @@ public final class LaunchSplash {
     public static final int SPLIT = 6;
     private static final String PREFS = "launch_splash";
     private static final String STYLE = "style";
+    private static final String TENTHS = "split_tenths";
     private static final String CHOOSE_ACCOUNT = "choose_account";
     private static final long PLAY_MS = 480; // every avd_splash_*'s length
     private static final long FADE_MS = 180;
@@ -74,7 +75,7 @@ public final class LaunchSplash {
         }
         ViewGroup window = (ViewGroup) activity.getWindow().getDecorView();
         if (style == SPLIT) {
-            FhSplit split = new FhSplit(activity);
+            FhSplit split = new FhSplit(activity, tenths(activity) / 10f);
             window.addView(split, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             split.play(activity.findViewById(android.R.id.content), () -> {
                 window.removeView(split);
@@ -97,11 +98,28 @@ public final class LaunchSplash {
                 });
     }
 
+    /** Settings: the split as it is now set. */
+    public static void preview(Activity activity) {
+        ViewGroup window = (ViewGroup) activity.getWindow().getDecorView();
+        FhSplit split = new FhSplit(activity, tenths(activity) / 10f);
+        window.addView(split, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        split.play(activity.findViewById(android.R.id.content), () -> window.removeView(split));
+    }
+
     /** Settings > "Choose an account at start": the accounts as the app opens, not the one used last. */
     private static void chooseAccount(Activity activity) {
         if (choosesAccount(activity) && !activity.isFinishing()) {
             com.newtube.mobile.ui.browse.AccountsSheet.show(activity, () -> { });
         }
+    }
+
+    /** How long the split takes, in tenths of a second: 9 to 20. */
+    public static int tenths(Context context) {
+        return prefs(context).getInt(TENTHS, 9);
+    }
+
+    public static void setTenths(Context context, int tenths) {
+        prefs(context).edit().putInt(TENTHS, tenths).apply();
     }
 
     public static boolean choosesAccount(Context context) {

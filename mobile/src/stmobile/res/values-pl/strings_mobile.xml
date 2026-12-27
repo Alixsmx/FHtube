@@ -891,4 +891,5 @@
     <string name="mobile_settings_choose_account">Wybór konta przy starcie</string>
     <string name="mobile_settings_choose_account_desc">Po animacji lista kont, zamiast od razu ostatnie konto</string>
     <string name="mobile_accounts_hold">Przytrzymaj konto, aby je wylogować</string>
+    <string name="mobile_settings_split_time">Czas rozsuwania FH</string>
 </resources>

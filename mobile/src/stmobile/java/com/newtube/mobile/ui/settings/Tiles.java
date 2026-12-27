@@ -36,6 +36,7 @@ import com.google.android.material.slider.Slider;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.Haptics;
+import com.newtube.mobile.ui.common.LaunchSplash;
 import com.newtube.mobile.ui.common.HomeEffect;
 import com.newtube.mobile.ui.common.Motion;
 
@@ -530,6 +531,56 @@ public final class Tiles {
         view.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).setInterpolator(Motion.STANDARD).withEndAction(() ->
                 view.animate().scaleX(1f).scaleY(1f).setDuration(340).setInterpolator(new OvershootInterpolator(3f)).start())
                 .start();
+    }
+
+    /** How long F and H take to part the screen, in tenths of a second; shown as it is let go. */
+    static SettingsRow splitTime(CharSequence title) {
+        SettingsRow row = SettingsRow.note(title).asCustom();
+        row.custom = (parent, page) -> {
+            Context context = parent.getContext();
+            LinearLayout root = column(context);
+            TextView value = heading(root, row.title);
+            value.setVisibility(View.VISIBLE);
+            Slider slider = new Slider(context);
+            slider.setValueFrom(9);
+            slider.setValueTo(20);
+            slider.setStepSize(1);
+            slider.setValue(Math.max(9, Math.min(20, LaunchSplash.tenths(context))));
+            slider.setLabelFormatter(Tiles::seconds);
+            slider.setContentDescription(row.title);
+            value.setText(seconds(slider.getValue()));
+            root.addView(slider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            slider.addOnChangeListener((s, v, fromUser) -> {
+                value.setText(seconds(v));
+                LaunchSplash.setTenths(context, Math.round(v));
+                if (fromUser) {
+                    Haptics.tick(s);
+                }
+            });
+            slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+                @Override
+                public void onStartTrackingTouch(@NonNull Slider s) {
+                }
+
+                @Override
+                public void onStopTrackingTouch(@NonNull Slider s) {
+                    Context at = context;
+                    while (at instanceof android.content.ContextWrapper && !(at instanceof android.app.Activity)) {
+                        at = ((android.content.ContextWrapper) at).getBaseContext();
+                    }
+                    if (at instanceof android.app.Activity) {
+                        LaunchSplash.preview((android.app.Activity) at);
+                    }
+                }
+            });
+            return root;
+        };
+        return row;
+    }
+
+    private static String seconds(float tenths) {
+        return String.format(java.util.Locale.getDefault(), "%.1f s", tenths / 10);
     }
 
     /** Interface size as a slider: the preview below grows and shrinks as it moves; saved on release. */

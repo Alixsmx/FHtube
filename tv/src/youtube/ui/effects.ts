@@ -118,8 +118,9 @@ export function applyMotion(): void {
 /** The opening for the next start (index.html), and shown now where the page has one */
 export function applyIntro(now?: boolean): void {
     save('youtube.opening', prefs().opening);
-    var play = (window as unknown as { fhIntro?: (kind: string) => void }).fhIntro;
+    save('youtube.openingTime', prefs().openingTime);
+    var play = (window as unknown as { fhIntro?: (kind: string, seconds: number) => void }).fhIntro;
     if (now && play) {
-        play(prefs().opening);
+        play(prefs().opening, prefs().openingTime);
     }
 }

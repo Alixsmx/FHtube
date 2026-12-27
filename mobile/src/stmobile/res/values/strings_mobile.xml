@@ -1012,4 +1012,5 @@
     <string name="mobile_settings_choose_account">Choose an account at start</string>
     <string name="mobile_settings_choose_account_desc">The accounts after the opening, in place of the one used last</string>
     <string name="mobile_accounts_hold">Hold an account to sign it out</string>
+    <string name="mobile_settings_split_time">How long FH parts the screen</string>
 </resources>

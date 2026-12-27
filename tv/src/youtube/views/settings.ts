@@ -1702,6 +1702,9 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
                 { value: 'rings', name: tr('Rings'), note: '' },
                 { value: 'off', name: tr('Off'), note: '' }
             ], function () { applyIntro(true); }),
+            pref(tr('How long FH parts'), tr('The curtain the letters take with them'), logoFile(LOGOS[0]), 'openingTime', [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(function (n) {
+                return { value: n / 10, name: Math.floor(n / 10) + ',' + n % 10 + ' s', note: '' };
+            }), function () { applyIntro(true); }),
             pref(tr('Background'), tr('What drifts slowly behind the screens. It rests while a video plays.'), 'theme.png', 'sky', [
                 { value: 'off', name: tr('Off'), note: '' },
                 { value: 'aurora', name: tr('Aurora'), note: '' },
