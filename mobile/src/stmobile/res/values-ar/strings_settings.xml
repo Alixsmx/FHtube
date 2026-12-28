@@ -724,7 +724,6 @@
     <string name="mobile_settings_notify_background_off">غير مسموح: قد يوقف هاتفك التحقّق عندما يكون FHTube مغلقًا. انقر للسماح</string>
     <string name="mobile_settings_notify_system">الصوت والنمط</string>
     <string name="mobile_settings_notify_system_summary">إعدادات إشعارات FHTube في هذا الهاتف</string>
-    <string name="mobile_settings_notify_note">يتم البحث عن الفيديوهات الجديدة وفق جدول وليس فور نشرها: يسمح Android للتطبيق بالتحقّق كل 15 دقيقة كحد أدنى. كما توقف بعض الهواتف (Infinix وXiaomi وOppo وVivo وغيرها) التحقّق في الخلفية ما لم يُسمح لـ FHTube بالعمل فيها، لذا اسمح بذلك أعلاه.</string>
     <string name="mobile_settings_brand_label">اسم مخصّص للتطبيق</string>
     <string name="mobile_settings_brand_label_summary">%1$s. انقر لتغييره، حتى %2$d حرفًا</string>
     <string name="mobile_settings_brand_label_body">الاسم في الزاوية العلوية، حتى %1$d حرفًا</string>

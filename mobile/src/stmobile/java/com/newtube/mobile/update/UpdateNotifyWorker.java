@@ -14,12 +14,8 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.work.Constraints;
-import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.ExistingWorkPolicy;
-import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
-import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -29,6 +25,7 @@ import com.liskovsoft.appupdatechecker2.ReleaseNotes;
 import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.MobileMainApplication;
+import com.newtube.mobile.notify.MinuteWork;
 import com.newtube.mobile.ui.update.MobileUpdateActivity;
 
 import java.util.concurrent.CountDownLatch;
@@ -36,7 +33,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * MEETUBE(update notify): a new version is announced in the notification shade, also when the app
- * isn't opened. Every quarter of an hour (online, battery not low) this runs the same quiet manifest check as
+ * isn't opened. Every minute (online, battery not low) this runs the same quiet manifest check as
  * Home's ({@link AppUpdates#checkIfDue}) and posts one notification per version; a tap opens the
  * update sheet. Follows Settings > About > Notify about updates. Not posted while MeeTube is on
  * screen (Home's pop-up says it there) or once the user opened that version's sheet.
@@ -49,6 +46,7 @@ public class UpdateNotifyWorker extends Worker {
     /** The manifest is ~2 KB; a check that hasn't answered by then failed quietly. */
     private static final long CHECK_TIMEOUT_S = 30;
     private static final int NOTES_LINES = 3;
+    private static final int EVERY_MINUTES = 1;
 
     public UpdateNotifyWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
@@ -58,16 +56,10 @@ public class UpdateNotifyWorker extends Worker {
     public static void schedule(Context context) {
         WorkManager work = WorkManager.getInstance(context);
         if (!BuildConfig.IN_APP_UPDATES || !new AppUpdateChecker(context, null).isUpdateCheckEnabled()) {
-            work.cancelUniqueWork(WORK);
+            MinuteWork.cancel(context, WORK);
             return;
         }
-        work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE,
-                new PeriodicWorkRequest.Builder(UpdateNotifyWorker.class, 15, TimeUnit.MINUTES)
-                        .setConstraints(new Constraints.Builder()
-                                .setRequiredNetworkType(NetworkType.CONNECTED)
-                                .setRequiresBatteryNotLow(true)
-                                .build())
-                        .build());
+        MinuteWork.schedule(context, UpdateNotifyWorker.class, WORK, EVERY_MINUTES, false);
         // Debug builds: run it once now, with the app closed - with debug.arc.update_manifest pointing
         // at a test manifest that offers a newer version:
         // adb shell setprop debug.arc.update_notify_now 1, then wake the process without opening a
@@ -107,6 +99,9 @@ public class UpdateNotifyWorker extends Worker {
             }
             done.countDown();
         });
+        if (new AppUpdateChecker(context, null).isUpdateCheckEnabled()) { // not switched off meanwhile
+            MinuteWork.next(context, this, WORK, EVERY_MINUTES);
+        }
         await(done, 5); // the work ends (and the process may go) only after the post
         return Result.success();
     }

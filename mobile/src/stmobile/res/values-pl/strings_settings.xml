@@ -111,7 +111,7 @@
     <string name="mobile_settings_voice_search">Od razu szukaj głosowo</string>
     <string name="mobile_settings_voice_search_summary">Otwarcie wyszukiwania włącza słuchanie</string>
     <string name="mobile_settings_new_uploads">Powiadamiaj o nowych filmach</string>
-    <string name="mobile_settings_new_uploads_summary">Nowe filmy z subskrypcji pojawiają się na pasku powiadomień, sprawdzane co kilka godzin</string>
+    <string name="mobile_settings_new_uploads_summary">Nowe filmy z subskrypcji pojawiają się na pasku powiadomień</string>
     <string name="mobile_settings_24_hour">Format 24-godzinny</string>
     <string name="mobile_settings_24_hour_summary">Dla godzin rozpoczęcia premier i transmisji na żywo</string>
     <string name="mobile_settings_liquid_glass">Płynne szkło</string>
@@ -716,7 +716,7 @@
     <string name="mobile_settings_notify_background_off">Brak zezwolenia. Telefon może przestać sprawdzać, czy są nowe filmy, gdy zamkniesz FHTube. Dotknij, aby zezwolić</string>
     <string name="mobile_settings_notify_system">Dźwięk i wygląd</string>
     <string name="mobile_settings_notify_system_summary">Ustawienia powiadomień FHTube na tym telefonie</string>
-    <string name="mobile_settings_notify_note">FHTube okresowo sprawdza, czy są nowe filmy. Powiadomienie może się więc pojawić z opóźnieniem. Android pozwala sprawdzać to najwyżej raz na 15 minut. Na niektórych telefonach (m.in. Infinix, Xiaomi, Oppo i Vivo) trzeba też zezwolić FHTube na działanie w tle. Możesz to zrobić powyżej.</string>
+    <string name="mobile_settings_notify_note">FHTube sprawdza nowe filmy co minutę, gdy telefon jest używany. Dłużej uśpiony telefon wstrzymuje sprawdzanie i nadrabia je po wybudzeniu. Na niektórych telefonach (m.in. Infinix, Xiaomi, Oppo i Vivo) trzeba też zezwolić FHTube na działanie w tle. Możesz to zrobić powyżej. Rzadsze sprawdzanie oszczędza baterię i internet.</string>
     <string name="mobile_settings_brand_label">Własna nazwa aplikacji</string>
     <string name="mobile_settings_brand_label_summary">%1$s. Dotknij, aby zmienić nazwę (maks. %2$d znaków)</string>
     <string name="mobile_settings_brand_label_body">Nazwa w lewym górnym rogu (maks. %1$d znaków)</string>

@@ -141,7 +141,6 @@
     <string name="mobile_settings_notify_background_off">İzin verilmedi. Telefonunuz FHTube kapalıyken kontrolleri durdurabilir. İzin vermek için dokunun.</string>
     <string name="mobile_settings_notify_system">Ses ve görünüm</string>
     <string name="mobile_settings_notify_system_summary">Bu telefonda FHTube için bildirim ayarları</string>
-    <string name="mobile_settings_notify_note">FHTube yeni videoları belirli aralıklarla kontrol eder. Android buna en sık 15 dakikada bir izin verir. Infinix, Xiaomi, Oppo ve Vivo gibi bazı telefonlar, uygulamanın arka planda çalışma izni yoksa kontrolleri de durdurur. Bu izni yukarıdan verebilirsiniz.</string>
     <string name="mobile_settings_24_hour">24 saat biçimini kullan</string>
     <string name="mobile_settings_24_hour_summary">İlk gösterimlerin ve canlı yayınların başlangıç saatleri için</string>
     <string name="mobile_settings_liquid_glass">Sıvı cam</string>

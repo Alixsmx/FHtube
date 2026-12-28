@@ -158,7 +158,6 @@
     <string name="mobile_settings_notify_background_off">未允许：FHTube 关闭时，手机可能会停止检查。点按以允许</string>
     <string name="mobile_settings_notify_system">声音和样式</string>
     <string name="mobile_settings_notify_system_summary">这台手机上 FHTube 的通知设置</string>
-    <string name="mobile_settings_notify_note">新视频是定时检查的，不是推送：Android 最多允许应用每 15 分钟检查一次。有些手机（Infinix、小米、Oppo、Vivo 等）还会阻止后台检查，除非允许 FHTube 在后台运行，所以请在上方允许。</string>
     <string name="mobile_settings_24_hour">使用 24 小时制</string>
     <string name="mobile_settings_24_hour_summary">用于首播和直播的开始时间</string>
     <string name="mobile_settings_liquid_glass">液态玻璃</string>

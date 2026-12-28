@@ -17,12 +17,8 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.work.Constraints;
-import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.ExistingWorkPolicy;
-import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
-import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -46,7 +42,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * MEETUBE(issue #220): new uploads from your subscriptions in the notification shade, app closed or
- * not. Every hour by default (online, battery not low) this reads the Subscriptions feed (the account's,
+ * not. Every minute by default (online, battery not low) this reads the Subscriptions feed (the account's,
  * or the local subscriptions when signed out) and posts each video it hasn't seen; a tap plays it in
  * MeeTube. The first check only remembers what is there. Not push: a video shows up at the next check.
  * MEETUBE(issue #239): each channel has a bell (the channel page, Settings > Notifications); a channel
@@ -60,11 +56,11 @@ public class NewUploadsWorker extends Worker {
     private static final String KEY_ON = "on";
     private static final String KEY_SEEN = "seen";
     private static final String KEY_MUTED = "muted";
-    private static final String KEY_EVERY = "every_minutes";
+    private static final String KEY_EVERY = "check_every_minutes";
     private static final String KEY_CHANNELS = "channels_on";
     private static final String SEP = "";
-    /** WorkManager's shortest period is 15 minutes. */
-    public static final int[] EVERY_MINUTES = {15, 30, 60, 180, 360};
+    /** Below 15 minutes {@link MinuteWork} does the counting. */
+    public static final int[] EVERY_MINUTES = {1, 5, 15, 30, 60, 180, 360};
     /**
      * Each new video gets its own notification, bundled under one summary. Past this many (a phone off for
      * a day) the rest go into the summary and the history page only: Android drops an app's notifications
@@ -100,12 +96,12 @@ public class NewUploadsWorker extends Worker {
     }
 
     public static int everyMinutes(Context context) {
-        return prefs(context).getInt(KEY_EVERY, 60);
+        return prefs(context).getInt(KEY_EVERY, 1);
     }
 
     public static void setEveryMinutes(Context context, int minutes) {
         prefs(context).edit().putInt(KEY_EVERY, minutes).apply();
-        schedule(context);
+        schedule(context, true);
     }
 
     /** Channels whose bell is off: id to name. Every other subscription notifies. */
@@ -142,19 +138,16 @@ public class NewUploadsWorker extends Worker {
 
     /** At app start and when the switch or the interval changes. */
     public static void schedule(Context context) {
+        schedule(context, false);
+    }
+
+    private static void schedule(Context context, boolean changed) {
         WorkManager work = WorkManager.getInstance(context);
         if (!isEnabled(context)) {
-            work.cancelUniqueWork(WORK);
+            MinuteWork.cancel(context, WORK);
             return;
         }
-        // UPDATE: a changed interval takes over the running schedule
-        work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE,
-                new PeriodicWorkRequest.Builder(NewUploadsWorker.class, everyMinutes(context), TimeUnit.MINUTES)
-                        .setConstraints(new Constraints.Builder()
-                                .setRequiredNetworkType(NetworkType.CONNECTED)
-                                .setRequiresBatteryNotLow(true)
-                                .build())
-                        .build());
+        MinuteWork.schedule(context, NewUploadsWorker.class, WORK, everyMinutes(context), changed);
         // Debug builds: adb shell setprop debug.arc.new_uploads_now 1, then start the app: one check now
         if (BuildConfig.DEBUG && "1".equals(MobileMainApplication.getDebugSystemProperty("debug.arc.new_uploads_now"))) {
             work.enqueueUniqueWork(WORK + "_now", ExistingWorkPolicy.REPLACE, new OneTimeWorkRequest.Builder(NewUploadsWorker.class).build());
@@ -168,6 +161,20 @@ public class NewUploadsWorker extends Worker {
         if (!isEnabled(context)) {
             return Result.success();
         }
+        try {
+            synchronized (NewUploadsWorker.class) { // two checks at once would both post the same video
+                check(context);
+            }
+        } finally {
+            if (isEnabled(context)) { // not switched off meanwhile
+                MinuteWork.next(context, this, WORK, everyMinutes(context));
+            }
+        }
+        return Result.success();
+    }
+
+    private static void check(Context context) {
+        Log.d(TAG, "check");
         List<MediaItem> items = new ArrayList<>();
         try {
             addAll(items, YouTubeServiceManager.instance().getContentService().getSubscriptions());
@@ -182,7 +189,7 @@ public class NewUploadsWorker extends Worker {
             }
         }
         if (items.isEmpty()) {
-            return Result.success();
+            return;
         }
 
         String stored = prefs(context).getString(KEY_SEEN, null);
@@ -220,7 +227,6 @@ public class NewUploadsWorker extends Worker {
             }
             postSummary(context, fresh);
         }
-        return Result.success();
     }
 
     /** The bundle's header: how many new videos, and a tap opens the history page with all of them. */

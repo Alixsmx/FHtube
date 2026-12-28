@@ -1,5 +1,10 @@
 # Zmiany w FHTube
 
+## 1.7.1
+
+- **Powiadomienia co minutę na telefonie:** nowe filmy z subskrypcji i nowe wersje FHTube są sprawdzane co minutę, także po zamknięciu aplikacji. Wcześniej filmy sprawdzały się co godzinę
+- **Częstotliwość do wyboru:** 1, 5, 15 lub 30 minut albo 1, 3 lub 6 godzin w Ustawienia > Powiadomienia
+
 ## 1.7.0
 
 - **Płynniejsza animacja FH:** litery odciągają falującą, czarną kurtynę, bez czerwonych linii i bez prostego cięcia

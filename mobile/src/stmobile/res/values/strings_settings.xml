@@ -226,7 +226,7 @@
     <string name="mobile_settings_notify_background_off">Not allowed: your phone may stop the checks while FHTube is closed. Tap to allow</string>
     <string name="mobile_settings_notify_system">Sound and style</string>
     <string name="mobile_settings_notify_system_summary">Notification settings for FHTube on this phone</string>
-    <string name="mobile_settings_notify_note">New videos are checked on a schedule, not pushed: Android lets an app check every 15 minutes at most. Some phones (Infinix, Xiaomi, Oppo, Vivo and others) also stop background checks unless FHTube may run in the background, so allow it above.</string>
+    <string name="mobile_settings_notify_note">New videos are checked every minute while the phone is awake. A phone that has been asleep for a while holds checks back and catches up when it wakes. Some phones (Infinix, Xiaomi, Oppo, Vivo and others) stop background checks unless FHTube may run in the background, so allow it above. Checking less often saves battery and data.</string>
     <string name="mobile_settings_24_hour">Use 24-hour time</string>
     <string name="mobile_settings_24_hour_summary">For the start times of premieres and live streams</string>
     <string name="mobile_settings_liquid_glass">Liquid glass</string>

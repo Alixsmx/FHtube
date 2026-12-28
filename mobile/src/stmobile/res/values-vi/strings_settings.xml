@@ -145,7 +145,6 @@
     <string name="mobile_settings_notify_background_off">Chưa cho phép: điện thoại có thể dừng kiểm tra khi đóng FHTube. Chạm để cho phép</string>
     <string name="mobile_settings_notify_system">Âm thanh và kiểu hiển thị</string>
     <string name="mobile_settings_notify_system_summary">Cài đặt thông báo cho FHTube trên điện thoại này</string>
-    <string name="mobile_settings_notify_note">Video mới được kiểm tra định kỳ chứ không đẩy tức thì: Android chỉ cho phép ứng dụng kiểm tra tối đa mỗi 15 phút một lần. Một số dòng máy (Infinix, Xiaomi, Oppo, Vivo, v.v.) cũng chặn kiểm tra nền nếu FHTube không được phép chạy nền, vì vậy hãy cấp quyền ở mục trên nhé.</string>
     <string name="mobile_settings_24_hour">Dùng định dạng 24 giờ</string>
     <string name="mobile_settings_24_hour_summary">Cho thời gian bắt đầu của buổi công chiếu và phát trực tiếp</string>
     <string name="mobile_settings_liquid_glass">Kính lỏng</string>
