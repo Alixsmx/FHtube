@@ -3,7 +3,9 @@ package com.liskovsoft.youtubeapi.web
 import com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper
 import com.liskovsoft.googlecommon.common.locale.LocaleManager
 import com.liskovsoft.youtubeapi.app.AppService
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
+import com.liskovsoft.youtubeapi.service.YouTubeSignInService
 import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -72,6 +74,13 @@ object WebSession {
     fun isSignedIn(): Boolean =
         authorization(cookieStore?.get("$ORIGIN/"), System.currentTimeMillis() / 1000, ORIGIN) != null
 
+    /**
+     * The web session outlives the main account and speaks as its owner: not for "no account", and
+     * not for a brand account (page id), which only the TV sign-in speaks for.
+     */
+    internal fun isMainAccount(): Boolean = YouTubeSignInService.instance().isSigned() &&
+            (YouTubeSignInService.instance().selectedAccount as? com.liskovsoft.googlecommon.service.oauth.YouTubeAccount)?.pageIdToken == null
+
     private val ISO_COUNTRY_REGEX = Regex("[A-Z]{2}")
     private val ENDPOINT_REGEX = Regex("[a-z_]+(?:/[a-z_]+)*")
 
@@ -136,7 +145,7 @@ object WebSession {
                     .put("hl", language)
                 if (initialGl != null) client.put("gl", initialGl)
                 if (!visitor.isNullOrEmpty()) client.put("visitorData", visitor)
-                body.put("context", JSONObject().put("client", client))
+                body.put("context", JSONObject().put("client", client).put("user", ProfileScope.restrictedUser()))
 
                 executeSignedRequest(store, endpoint, body, user, web, visitor, callFactory, nowSeconds).use { first ->
                     if (first.code != 400 || initialGl == null) {
@@ -145,7 +154,7 @@ object WebSession {
                     rejectedGl = initialGl
                 }
                 client.remove("gl")
-                body.put("context", JSONObject().put("client", client))
+                body.put("context", JSONObject().put("client", client).put("user", ProfileScope.restrictedUser()))
                 executeSignedRequest(store, endpoint, body, user, web, visitor, callFactory, nowSeconds).use { retry ->
                     return parseResponse(retry)
                 }

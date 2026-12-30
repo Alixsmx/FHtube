@@ -15,7 +15,7 @@ import { afterFrame, atLoad, atShown, fadeInImages, h, isStandingBy, LAYOUT_HEIG
 import { lunaAsk } from './core/luna.js';
 import { screenAgain, signedAhead, takeScreenHdr } from './api/streams.js';
 import { language, rightToLeftRules, setLanguage, tr } from './core/i18n.js';
-import { ASK_MS, MeeTubeKey, initKeys, isTyping, KEY, keyCame, lastKeyAt, ownPress, sendKey, setActive, setHoldOk } from './core/keys.js';
+import { ASK_MS, MeeTubeKey, initKeys, isTyping, KEY, keyCame, lastKeyAt, okHeldBy, okReleased, okTakenBy, ownPress, sendKey, setActive, setHoldOk } from './core/keys.js';
 import { initPerf, mark, noteKey } from './core/perf.js';
 import { readRest } from './core/rest.js';
 import { dropped, watchScripts } from './core/problems.js';
@@ -29,6 +29,7 @@ import { readTwelveHour, Retries } from './core/time.js';
 import { View } from './core/view.js';
 import { PROBLEM, toast, toastDark } from './ui/toast.js';
 import { glow } from './ui/glow.js';
+import { initSaver, saverClose, saverKeepsOn, saverKey, saverLayer, saverShown } from './ui/saver.js';
 import { screenIsOff, screenKey, screenLayer, screenOff, screenWake } from './ui/screen-off.js';
 import { googleOf, keptProfiles, ownChannel, Profile, profiles, signOut } from './api/accounts.js';
 import { saveAvatars } from './api/avatars.js';
@@ -36,7 +37,7 @@ import { Channel, channelAhead, channelHandle, isChannel, isShortsTab, keptChann
 import { downloadRows, hasDownloads, hearDownloads } from './api/downloads.js';
 import { localChannels, localLater, localLibrary } from './api/local-lists.js';
 import { dearrowFetch, dearrowOn, saveDearrow, Wanted } from './api/dearrow.js';
-import { allVideos, first, get, home, keepable, keptPage, listNext, OLD_MS, page, Page, pageAhead as fetchPageAhead, pagePicture, PageButton, PlaylistInfo, Rows, searchAhead as fetchSearchAhead, sized, SubChannel, subscriptions, tabAhead, tapAhead, text, thumbnail, toastOf, Video } from './api/feed.js';
+import { allVideos, first, get, home, keepable, keptPage, listNext, OLD_MS, page, Page, pageAhead as fetchPageAhead, pagePicture, PageButton, PlaylistInfo, Rows, searchAhead as fetchSearchAhead, SearchFilter, sized, SubChannel, subscriptions, tabAhead, tapAhead, text, thumbnail, toastOf, Video } from './api/feed.js';
 import { trending } from './api/charts.js';
 import { followPicture } from './ui/tint.js';
 import { freshGuideNames, guideNames } from './api/guide.js';
@@ -46,7 +47,7 @@ import { forgetKeptSpeeds } from './api/speeds.js';
 import { remindersAnew, tellAgain, tellReminders } from './api/reminders.js';
 import { forgetKept, pruneKept } from './api/kept-pages.js';
 import { prepareNames } from './api/languages.js';
-import { ownerIs, ownKey, prefs, setPref, Shortcut, ShortcutTarget } from './api/prefs.js';
+import { ownerIs, ownerNow, ownKey, prefs, setPref, Shortcut, ShortcutTarget } from './api/prefs.js';
 import { forgetRecentSearches } from './api/suggest.js';
 import { takeOldPins, takeOldSignIn } from './api/oldapp.js';
 import { hasReplay, openReplay } from './api/replay.js';
@@ -56,11 +57,12 @@ import { checkAgain, checkVersion, meetuneHere, meetuneNow } from './api/update.
 import { bindable, passShortcutKeys, PLAYER, releaseKeys, runsOver, SCREENS, shortcutAt } from './api/shortcuts.js';
 import { forgetSaves, restOn, run, Subscribe, watchInfo } from './api/watch.js';
 import { forgetRows, keepRows, keptFor, keptRows } from './api/kept-rows.js';
+import { dropPins, hasPin, onlyOpen, openPin, pinLocks, pinRight, pinsAway, setPin } from './api/pins.js';
 import { account, guestChosen, identities, Identity, identityKey, isBrand, lastAccount, NO_TOKEN, onAccountChange, useGuest, useIdentity } from './api/youtube.js';
 import { forgetHistorySettings } from './api/account-settings.js';
 import { aiDue, aiWhy, keepCount, reportAi, setAiChannel, watchList } from './api/aislist.js';
-import { channelOf, FilterScreen, hidesChannels, manyChannels, toggleFilters, toggleShorts } from './api/filters.js';
-import { ListQueue, mixQueue } from './player/list-queue.js';
+import { channelOf, FilterScreen, filterShelves, hidesChannels, manyChannels, toggleFilters, toggleShorts } from './api/filters.js';
+import { ListQueue, mixQueue, ownMix } from './player/list-queue.js';
 import { OwnPlayer } from './player/own-player.js';
 import { cardOf, cardsLeft, cardsShown, hasHomeCards } from './api/home-cards.js';
 import { addRow, hasHomeRows, homeFrom, isRow, LATER, removeRow, rowPage, rowsAnew, rowsDue } from './api/home-rows.js';
@@ -69,11 +71,12 @@ import { cancelPreload, firstStreams, preloadFirst, preloadVideo, startSoon } fr
 import { TilePreview } from './player/preview.js';
 import { TvApp } from './player/tv-app.js';
 import { apply, askToClear, flipSubscription } from './ui/account.js';
+import { PinPad } from './ui/pin-pad.js';
 import { Question } from './ui/question.js';
 import { PanelLine, SidePanel } from './ui/side-panel.js';
 import { restTitle, stopTitle } from './ui/long-title.js';
-import { applySlides, applyTheme, hideKey, homeScreen, isTinting, onTinting, layBehindSoon, marginTried, screenTiles, lookOf, meetuneLook, metrics, MINE, onTextSize, onTrying, plainLook, prepareSheets, setAutoHide,
-    setSpaceKey, showHides, sideHidden, sidePad, sizesTrying, spaceKey, tilesTrying, topHidden, TOPICS, tryMargin, useWhoDark } from './ui/theme.js';
+import { applySlides, applyTheme, barGone, hideKey, homeScreen, isTinting, onTinting, layBehindSoon, marginTried, screenTiles, lookOf, meetuneLook, metrics, MINE, onTextSize, onTrying, plainLook, prepareSheets, setAutoHide,
+    setSpaceKey, showHides, sideCompact, sideHidden, sidePad, sizesTrying, spaceKey, tilesTrying, topHidden, TOPICS, tryMargin, useWhoDark } from './ui/theme.js';
 import { TileScreen } from './ui/tile-sizes.js';
 import { shownStyle } from './ui/clock.js';
 import { openTileMenu } from './ui/tile-menu.js';
@@ -116,7 +119,7 @@ var rootClasses: { [name: string]: boolean } = {};
 var stage = h('div', 'bd-stage');
 // Theme first: screens are laid out with its sizes, and beside the rail as Settings › Screens › Auto-hide has them
 applyTheme(prefs().theme);
-setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop);
+setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop, prefs().compactSidebar);
 hideClasses();
 applySlides();
 // The times of day in 12 or 24 hours as the profile in front has it (Settings › Screens › Time format)
@@ -187,7 +190,7 @@ if (oldPins.length) {
     setPref('railPins', prefs().railPins.concat(oldPins));
 }
 menu.setPins(pinItems());
-menu.arrange(prefs().railOrder, prefs().railHidden);
+menu.arrange(prefs().railOrder, prefs().railHidden, barGone());
 root.appendChild(stage);
 root.appendChild(menu.el);
 // A click on the rail's items moves the keys there (what it is on takes the focus inside: core/pointer.ts); the open
@@ -207,6 +210,8 @@ mark('player');
 var tileMenu = new SidePanel(document.body);
 /** Confirmation dialog over the app (e.g. Sign out) */
 var question = new Question(root);
+/** A profile's PIN asked for, over everything (the player too) */
+var pinPad = new PinPad(document.body);
 /** The rail's sections (not Shorts: a player), and those but Settings: the screens the app can start on, and that
  * shortcuts go to */
 var SECTION_RAIL = RAIL.filter(function (r) { return !r.opens; });
@@ -319,6 +324,8 @@ var beforeSearch = '';
 interface Screen extends View {
     show(rest?: boolean): void;
     renewIfOld?: () => void;
+    /** Its rows are scrolled past their first: the compact sidebar's button is out of their way */
+    deep?: () => boolean;
     renewInFront?: () => void;
     putFresh?: () => void;
     cover?: (covered: boolean) => void;
@@ -413,6 +420,10 @@ function feedOptions(id: string, opts?: FeedOptions): FeedOptions {
     // Auto-hide's Search bar and clock not chosen: down on the first row too, up with the clock as the rows scroll on)
     if (o.onSearch) {
         o.barHides = true;
+        if (barGone()) {
+            o.onSearch = o.pills = undefined;
+            return o;
+        }
         if (topHidden()) {
             o.onBar = clockWith;
         } else {
@@ -440,10 +451,12 @@ function clockWith(on: boolean): void {
  * out anew for their margin and top, once, as Tile size does (layOutAnew: the one in view at once, the others as they
  * show next; Settings, in view as it is chosen, is the stylesheet's alone) */
 function autoHide(): void {
-    if (!setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop)) {
+    if (!setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop, prefs().compactSidebar)) {
         return;
     }
     hidesTaken();
+    // (the search bar never shown, or again: Search in the sidebar, or not)
+    menu.arrange(prefs().railOrder, prefs().railHidden, barGone());
     fitBehind();
     layOutAnew();
 }
@@ -489,6 +502,7 @@ function showMargins(): void {
 /** The app's classes for Settings › Screens › Auto-hide as taken (ui/theme.ts setAutoHide) */
 function hideClasses(): void {
     toggleClass(root, 'by-app--hide-side', sideHidden());
+    toggleClass(root, 'by-app--compact', sideCompact());
     toggleClass(root, 'by-app--hide-top', topHidden());
     toggleClass(root, 'by-app--scroll-top', !topHidden());
     if (topHidden()) {
@@ -502,6 +516,8 @@ function hidesTaken(): void {
     hideClasses();
     drawBare();
     menu.clockWith(false);
+    // (the compact sidebar and the other are fitted each for their own)
+    menu.fitSoon();
 }
 
 /** The screen shown starts at the hidden sidebar's pad (a section beside the rail, or Settings; not Search or a page
@@ -706,7 +722,8 @@ function section(id: string): Screen {
         var browse = BROWSE[id];
         sections[id] = id === 'search' ? new SearchView(openTile, leaveSearch, searchAhead) :
             id === 'settings' ? new SettingsView(function () { return cast.linkCode(); }, SCREENS_RAIL, question, restartApp,
-                { prompt: shortcutPrompt, panel: tileMenu, channels: subscribedChannels, playlists: libraryPlaylists }, function () { editSidebar(true); }, tryClock) :
+                { prompt: shortcutPrompt, panel: tileMenu, channels: subscribedChannels, playlists: libraryPlaylists }, function () { editSidebar(true); }, tryClock,
+                { open: function () { pinMenu(); }, set: function () { return !!me && hasPin(me.key); } }) :
             id === 'home' ? feedSection(id, home, tr('Home'), tr('Nothing on Home yet.'), {
                 // As YouTube: a search bar (OK goes to Search), and its tiles as Settings › Theme › Tile size gives Home
                 onSearch: openSearch,
@@ -1235,6 +1252,14 @@ function voiceSearch(): void {
     }
 }
 
+/** A channel page's Search: a Search screen of its own for channel id alone, over the page (the sidebar's Search stays
+ * as it is; Back on its keyboard closes it, and nothing of it is kept) */
+function searchInChannel(id: string): void {
+    var view = new SearchView(openTile, closePage, function () { return undefined; }, id);
+    view.enter(true);
+    pushPage(view);
+}
+
 /** Back from Search returns to the section it was opened from */
 function leaveSearch(): void {
     var to = beforeSearch && beforeSearch !== 'search' ? beforeSearch : startPage();
@@ -1426,7 +1451,7 @@ function pageView(p: Page, known?: KnownChannel): Screen {
         return new ChannelView(p, texts, openTile, openPage, openSearch, known, function (c: Channel) {
             // Its videos: its uploads, newest first (YouTube's playlist UU… of channel UC…), whatever its tabs are
             askShortcut('channel', p.browseId, { title: c.title, channel: p, videos: { browseId: 'VLUU' + p.browseId.slice(2) } });
-        });
+        }, function () { searchInChannel(p.browseId); });
     }
     var sub = /^UC/.test(p.browseId);
     var o = pageOptions(p.browseId === 'VLWL' ? 'later' : sub && isShortsTab(p) ? 'channel' : undefined);
@@ -1708,10 +1733,10 @@ function keptFeed(name: string): () => KeptFeed | null {
     };
 }
 
-/** Prefetches search results (focus rests on a suggestion or Search) so they show at once */
-function searchAhead(term: string): void {
+/** Prefetches search results (focus rests on a suggestion, on Search or on a pill, filter) so they show at once */
+function searchAhead(term: string, filter?: SearchFilter): void {
     if (prefs().preload) {
-        fetchSearchAhead(term);
+        fetchSearchAhead(term, filter);
     }
 }
 
@@ -1889,8 +1914,14 @@ function knowAccount(): void {
         }
         switchDone();
         logoAccount();
-        if (me && asksWho()) {
+        if (me && !padLocks && asksWho()) {
+            // (its own PIN is asked for there, once an account is picked)
             askAccount();
+        } else {
+            lockNow();
+        }
+        if (padLocks && me) {
+            pinPad.named(me.name, sized(me.picture, ACCOUNT_PICTURE_PX));
         }
         if (!me) {
             guestChosen().then(function (guest) {
@@ -1928,6 +1959,7 @@ function logoAccount(): void {
     if (sections.you) {
         (sections.you as ProfileView).refreshCards();
     }
+    menu.setWho(me ? me.name || '' : tr('Guest'));
     setLogoAccount(me ? { key: me.key, url: me.picture ? sized(me.picture, ACCOUNT_PICTURE_PX) : '' } : null);
 }
 
@@ -1958,7 +1990,7 @@ function ownSettings(account: string): boolean {
     }
     // (what of the screens hides as theirs, Settings › Screens › Auto-hide, taken before their look: a screen their tile
     // or text sizes lay out anew (applyTheme) is laid out for it too, once, not again after it)
-    var hid = setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop);
+    var hid = setAutoHide(prefs().autoHide, prefs().autoHideLeft, prefs().autoHideTop, prefs().compactSidebar);
     if (hid) {
         hidesTaken();
     }
@@ -1967,7 +1999,7 @@ function ownSettings(account: string): boolean {
     applyTheme(prefs().theme);
     menu.setPins(pinItems());
     applySlides();
-    menu.arrange(prefs().railOrder, prefs().railHidden);
+    menu.arrange(prefs().railOrder, prefs().railHidden, barGone());
     // (the screens' clock in their style, or off as theirs: not at the next minute)
     tickClock();
     // (the screens laid out anew where Auto-hide differs: none left where the look did it already)
@@ -2077,6 +2109,7 @@ function logoEntries(): RailEntry[] {
     if (p) {
         list.push({ label: p.name || tr('Your account'), picture: sized(p.picture, RAIL_PICTURE_PX), entries: [
             { label: tr('Your channel'), action: function () { openOwnChannel(p!); } },
+            { label: hasPin(p.key) ? tr('Remove the PIN') : tr('Lock with a PIN'), action: function () { leaveMenu(); updateMenu(); pinMenu(); } },
             { label: tr('Sign out'), action: function () { askSignOut(p!); } }
         ] });
     }
@@ -2131,7 +2164,7 @@ function openMeetune(): void {
             language: language(),
             theme: meetuneLook(),
             clock: prefs().clock12 ? '12' : '24',
-            dim: prefs().dimAfter + ',' + prefs().dimLevel
+            dim: prefs().dimAfter + ',' + prefs().dimLevel + ',' + prefs().saverAfter
         }));
     });
 }
@@ -2237,11 +2270,14 @@ function openAccounts(): void {
     }
     if (!accountsView) {
         accountsView = new AccountsView(function (p) {
-            if (p.current) {
-                closePage();
-            } else {
-                useAccount(p.identity);
-            }
+            askPin(p, function () {
+                if (p.current) {
+                    closePage();
+                    lockNow();
+                } else {
+                    useAccount(p.identity);
+                }
+            });
         }, function () {
             if (!signInView) {
                 signInView = new SignInView(signedIn);
@@ -2256,6 +2292,7 @@ function openAccounts(): void {
             }
             switching = true;
             useGuest().then(function () {
+                onlyOpen('');
                 forgetRows();
                 switched();
             }, function (e: unknown) {
@@ -2275,6 +2312,8 @@ function openAccounts(): void {
 /** After a sign-in: with brand accounts, reopen "Who's watching?" with a brand account focused to pick one (as
  * YouTube's app does; a plain Google account may have an empty Home); otherwise use the account at once */
 function signedIn(identity: Identity): void {
+    // (a PIN forgotten: the Google account's own sign-in stands for it)
+    dropPins(identity.ownerObfuscatedGaiaId);
     toast(tr('Signed in'), 'check');
     keptProfiles().then(function (list) {
         var its = list.filter(function (p) { return p.identity.ownerObfuscatedGaiaId === identity.ownerObfuscatedGaiaId; });
@@ -2305,7 +2344,10 @@ function signedIn(identity: Identity): void {
 /** Uses identity's account (the app starts over on it); if youtube.com's page fails, says so (orElse: then runs it) */
 function useAccount(identity: Identity, orElse?: () => void): void {
     switching = true;
-    useIdentity(identity).then(switched, function (e: unknown) {
+    useIdentity(identity).then(function () {
+        onlyOpen(identityKey(identity));
+        switched();
+    }, function (e: unknown) {
         dropped('account', 'could not switch the account', e, 'err');
         switchDone();
         toast(tr('Could not switch the account. Try again.'), undefined, PROBLEM);
@@ -2313,6 +2355,139 @@ function useAccount(identity: Identity, orElse?: () => void): void {
             orElse();
         }
     });
+}
+
+/** Whether the profile in use waits for its PIN: nothing of it can be used till then, nor a video from outside played */
+function locked(): boolean {
+    return pinLocks(ownerNow());
+}
+
+/** The video asked for from outside (a phone's cast, a card, a link) while the profile was locked: played once it opens */
+var heldVideo: (() => void) | null = null;
+function heldBack(play: () => void): boolean {
+    if (!locked()) {
+        return false;
+    }
+    heldVideo = play;
+    lockNow();
+    return true;
+}
+
+/** Asks for p's PIN, if it has one not entered yet, then runs done (back: Back was pressed) */
+function askPin(p: Profile, done: () => void, back?: () => void): void {
+    if (!pinLocks(p.key)) {
+        done();
+        return;
+    }
+    pinPad.open({ title: tr('Enter the PIN'), subtitle: p.name, picture: sized(p.picture, ACCOUNT_PICTURE_PX), entered: function (pin) {
+        if (!pinRight(p.key, pin)) {
+            return tr('Wrong PIN. Try again.');
+        }
+        openPin(p.key);
+        pinPad.close();
+        done();
+        return '';
+    }, back: back || function () { return undefined; } });
+}
+
+/** The profile in use locked: its PIN asked over everything, what plays paused (Back there: "Who's watching?", for
+ * another profile, or to sign in again where the PIN is forgotten). Opened, or without a PIN: the pad gone, and the
+ * video asked for meanwhile played. Called wherever either may have changed */
+var padLocks = false;
+function lockNow(): void {
+    if (!locked()) {
+        if (padLocks) {
+            padLocks = false;
+            pinPad.close();
+        }
+        var play = heldVideo;
+        heldVideo = null;
+        if (play) {
+            play();
+        }
+        return;
+    }
+    var who = screen();
+    if (switching || padLocks || who && (who === accountsView || who === signInView) && !own.busy) {
+        return;
+    }
+    fromOutside();
+    if (own.busy) {
+        own.pause();
+    }
+    if (own.miniId) {
+        own.peekStop();
+    }
+    tv.stop();
+    padLocks = true;
+    var key = ownerNow();
+    askPin(me && me.key === key ? me : { key: key, name: '', picture: '' } as Profile, function () {
+        padLocks = false;
+        lockNow();
+    }, function () {
+        padLocks = false;
+        if (own.busy) {
+            own.stop();
+        }
+        openAccounts();
+        updateMenu();
+    });
+}
+
+/** Keys while the profile is locked and the pad is not up: "Who's watching?" and its sign-in alone take them */
+function lockedKey(code: number): boolean {
+    var who = screen();
+    if (!switching && who && (who === accountsView || who === signInView)) {
+        if (!who.onKey(code === KEY.HOLD ? KEY.OK : code) && code === KEY.BACK) {
+            closePage();
+        }
+    }
+    lockNow();
+    return true;
+}
+
+/** The account's PIN set, or taken off once it was entered (the logo's list, Settings › Account & phone) */
+function pinMenu(): void {
+    var p = me;
+    if (!p) {
+        toast(tr('A guest has nothing to lock. Sign in first.'), undefined, PROBLEM);
+        return;
+    }
+    var key = p.key;
+    var picture = sized(p.picture, ACCOUNT_PICTURE_PX);
+    var back = function () { return undefined; };
+    var keep = function (pin: string): void {
+        var kept = setPin(key, pin);
+        pinPad.close();
+        toast(!kept ? tr('The TV has no room to save this.') : pin ? tr('PIN set') : tr('PIN removed'), kept ? 'check' : undefined, kept ? undefined : PROBLEM);
+        if (current === 'settings') {
+            (sections.settings as SettingsView).pinSet();
+        }
+    };
+    if (hasPin(key)) {
+        pinPad.open({ title: tr('Enter the PIN'), subtitle: tr('Remove the PIN'), picture: picture, back: back, entered: function (pin) {
+            if (!pinRight(key, pin)) {
+                return tr('Wrong PIN. Try again.');
+            }
+            keep('');
+            return '';
+        } });
+        return;
+    }
+    var choose = function (line: string): void {
+        pinPad.open({ title: tr('Choose a PIN'), subtitle: line, picture: picture, back: back, entered: function (pin) {
+            pinPad.open({ title: tr('Enter it again'), subtitle: p!.name, picture: picture, back: back, entered: function (again) {
+                if (again === pin) {
+                    keep(pin);
+                } else {
+                    choose(tr('The two PINs differ. Start again.'));
+                }
+                return '';
+            } });
+            return '';
+        } });
+    };
+    choose(tr('Forgot it later? Sign in to this Google account again and the PIN is gone.'));
 }
 
 /** For a guest, "Who's watching?" opens once until an account is used */
@@ -2338,6 +2513,8 @@ function askAccount(): void {
 /** After switching account (or to a guest): restarts YouTube's app, closes open pages, shows the start page and
  * reloads the screens (accountChanged) */
 function switched(): void {
+    // (a video asked for while another's profile was locked was for that one)
+    heldVideo = null;
     tv.shutDown();
     askedAccount = false;
     screen().hide();
@@ -2584,6 +2761,8 @@ function stageEnded(list: FeedView, id: string): void {
  * is there yet at the first try, so it tries again (tries more times, half a second apart) */
 function followLater(tries: number): void {
     tintTimer = setTimeout(function () {
+        // (rows drawn anew go back to their first with no key: the compact sidebar's button back down)
+        drawPageClass();
         var v = isTinting() ? tileUnder() : null;
         if (v && (v.page ? pagePicture(v).image : v.id)) {
             followPicture(v.page ? pagePicture(v).image : thumbnail(v.id, 320));
@@ -2839,7 +3018,7 @@ function tileUnder(): Video | null {
 
 /** Whether a question or the shortcut prompt is open over the screen */
 function asking(): boolean {
-    return question.shown || !!(promptMade && promptMade.shown);
+    return pinPad.shown || question.shown || !!(promptMade && promptMade.shown);
 }
 
 /** The video tile in focus where holding OK means something (its menu), or null */
@@ -2858,6 +3037,8 @@ function screenHolds(): boolean {
  * has none (pageBehind) */
 function drawPageClass(): void {
     drawRootClass('by-app--page', (pages.length > 0 || !!(behind && behind.page)) && !menuFocused && metrics().ways.pagesOverAll);
+    var view = sideCompact() ? sections[current] : null;
+    drawRootClass('by-app--deep', !!view && !!view.deep && view.deep());
 }
 
 /** One of the app's classes that updateMenu draws after every key, written only where it changed (no string made at a
@@ -2891,7 +3072,7 @@ function updateMenu(): void {
     menu.setFocused(menuFocused);
     // As YouTube: the open rail pushes the screen right; Search has a back arrow instead of the rail
     drawRootClass('by-app--rail', menuFocused);
-    drawRootClass('by-app--search', current === 'search' && !menuFocused);
+    drawRootClass('by-app--search', (current === 'search' || view instanceof SearchView) && !menuFocused);
     drawPageClass();
     fitUnfitted();
     drawBare();
@@ -3024,6 +3205,12 @@ function pinLine(page: Page | null, title: string): PanelLine | null {
 }
 
 function route(code: number): boolean {
+    if (pinPad.onKey(code)) {
+        return true;
+    }
+    if (locked()) {
+        return lockedKey(code);
+    }
     // (OK held on a question's button presses it: the pointer's long press too)
     if (question.onKey(code === KEY.HOLD ? KEY.OK : code)) {
         return true;
@@ -3335,7 +3522,13 @@ function homeLink(): string[] | null {
 /** A card or a row's name on the TV's home screen opened with the app running, over whatever shows: a card's video
  * played from where it stopped, as a phone's cast plays one; a row's own section or page opened */
 function openHomeLink(): void {
-    var link = homeLink();
+    openHomeCard(homeLink());
+}
+
+function openHomeCard(link: string[] | null): void {
+    if (link && heldBack(function () { openHomeCard(link); })) {
+        return;
+    }
     if (link && link[0] === 'watch') {
         playHomeCard(link);
     } else if (link) {
@@ -3346,11 +3539,14 @@ function openHomeLink(): void {
 }
 
 function playHomeCard(link: string[]): void {
+    if (heldBack(function () { playHomeCard(link); })) {
+        return;
+    }
     var card = cardOf(link[1]);
     screenWake();
     fromOutside();
     tv.stop();
-    own.play(link[1], card ? card.title : '', card ? card.channel : '', +link[2] || 0);
+    own.play(link[1], card ? card.title : '', card ? card.channel : '', +link[2] || 0, ownMix(link[1]));
 }
 
 /** The section a row of the TV's home screen is, by its key ('': a page's row) */
@@ -3574,6 +3770,7 @@ function renewScreen(): void {
 
 document.addEventListener('visibilitychange', function () {
     tickClock();
+    pinsAway(document.hidden, ownerNow());
     if (document.hidden) {
         preview.stop();
         saveKept();
@@ -3585,6 +3782,10 @@ document.addEventListener('visibilitychange', function () {
             view.putFresh();
         }
         return;
+    }
+    // (away for long: the profile's PIN asked again)
+    if (locked()) {
+        lockNow();
     }
     // (Android: the HDR its screen shows asked again, where it was asked: another TV, or its HDR switched meanwhile)
     screenAgain();
@@ -3703,9 +3904,15 @@ function focusedPart(selector: string): HTMLElement | null {
  * menu, the open rail (a click on the screen beside it closes it, into the screen, as YouTube's guide); the pointer's
  * clicks go to it alone (null: nothing open) */
 function pointerLayer(): Layer | null {
-    var black = screenLayer();
+    var black = screenLayer() || saverLayer();
     if (black) {
         return { el: black };
+    }
+    if (pinPad.shown) {
+        return { el: pinPad.el };
+    }
+    if (locked()) {
+        return { el: screen().el };
     }
     if (question.shown) {
         return { el: question.el };
@@ -3729,6 +3936,10 @@ function pressKey(code: number): boolean {
     idleSoon();
     // The screen off: a key wakes it (any, or only Screen off's button) and does nothing else (a playlist's stage plays on)
     if (screenKey(code)) {
+        return true;
+    }
+    // The screensaver: OK twice plays its video, any key else only closes it
+    if (saverKey(code)) {
         return true;
     }
     // A shortcut acting where it is (Screen off, Subscribe), or a key that means nothing here: the screen left as it is, a
@@ -3805,51 +4016,48 @@ var UNUSED: { [code: number]: boolean } = {};
 // OK where holding it means nothing (all but a video tile's menu and what a screen holds: screenHolds) acts as it
 // goes down, not at its release: decided by what has the focus then (ahead of keys.ts, which keeps the hold's press),
 // the press's repeats and release dropped
-var okTaken = '';
-var okAt = 0;
-var okRepeated = false;
-/** The remote's first repeat of a held key comes ~0.5 s after the press, the next every ~0.12 s: an OK later than
- * this (ms) after the one before is a new press (its release was lost: one press at most is taken for a repeat) */
-var OK_FIRST_REPEAT_MS = 800;
-var OK_REPEAT_MS = 400;
 function okFirst(code: number, isUp: boolean): boolean {
     if (code !== KEY.OK) {
         return false;
     }
-    var now = Date.now();
     if (isUp) {
-        var mine = okTaken === 'now';
-        okTaken = '';
         // (also where keys.ts drops the press: its release after a hold was lost)
         unpressTile();
-        return mine;
+        return okReleased() === 'now';
     }
     // A repeat while held: whoever took the press keeps it (a tile menu opened by the hold must not get the repeats)
-    if (okTaken && now - okAt < (okRepeated ? OK_REPEAT_MS : OK_FIRST_REPEAT_MS)) {
-        okAt = now;
-        okRepeated = true;
-        return okTaken === 'now';
+    var by = okHeldBy();
+    if (by) {
+        return by === 'now';
     }
-    okAt = now;
-    okRepeated = false;
-    var tile = holdTile();
+    // (the screensaver over it: OK acts as it goes down)
+    var tile = saverShown() ? null : holdTile();
     // (one's own entry in the sidebar: its menu, or deleted in Edit sidebar)
-    if (tile || screenHolds() || menuFocused && !asking() && !own.busy && menu.holdsPin) {
-        okTaken = 'hold';
+    if (!saverShown() && (tile || screenHolds() || menuFocused && !asking() && !own.busy && menu.holdsPin)) {
+        okTakenBy('hold');
         if (tile) {
             pressTile(tile);
         }
         return false;
     }
-    okTaken = 'now';
+    okTakenBy('now');
+    var now = Date.now();
     pressKey(KEY.OK);
     noteKey(KEY.OK, now);
     return true;
 }
 ['keydown', 'keyup'].forEach(function (type) {
     window.addEventListener(type, function (e: Event) {
-        // (a real text field has the keys: core/keys.ts setTyping)
-        if (!isTyping() && okFirst((e as KeyboardEvent).keyCode, type === 'keyup')) {
+        var code = (e as KeyboardEvent).keyCode;
+        if (isTyping()) {
+            // (a real text field has the keys: core/keys.ts setTyping. An OK down in it is no new press as the field closes)
+            if (code === KEY.OK && type === 'keyup') {
+                okReleased();
+            } else if (code === KEY.OK) {
+                okHeldBy();
+                okTakenBy('now');
+            }
+        } else if (okFirst(code, type === 'keyup')) {
             e.preventDefault();
             e.stopPropagation();
         }
@@ -3860,12 +4068,16 @@ var shell = window as unknown as { meetubeKey: MeeTubeKey };
 var shellKey = shell.meetubeKey;
 shell.meetubeKey = function (code: number, isUp?: boolean, pressed?: boolean) {
     dimTouched();
+    if (pressed && code === KEY.OK) {
+        // (Android tells a press from a repeat: one before it whose release was lost is over)
+        okReleased();
+    }
     if (!okFirst(code, !!isUp)) {
         shellKey(code, isUp, pressed);
     }
 };
 document.addEventListener('visibilitychange', function () {
-    okTaken = '';
+    okReleased();
     unpressTile();
     if (document.hidden) {
         own.unready();
@@ -3882,7 +4094,7 @@ function castPlay(id: string, t: number, queue: ListQueue | null): void {
     if (document.hidden && w.PalmSystem && w.PalmSystem.activate) {
         w.PalmSystem.activate();
     }
-    if (handedOver === id && tv.video === id) {
+    if (heldBack(function () { castPlay(id, t, queue); }) || handedOver === id && tv.video === id) {
         return;
     }
     // The screen off: it stays so (music from a phone), or wakes for the video, as Settings › Casting with the screen
@@ -3899,6 +4111,7 @@ function castPlay(id: string, t: number, queue: ListQueue | null): void {
 /** A video or a page asked for from outside the app (a phone's cast, the TV's home screen): what is open over the app
  * closed (an open question would take the player's keys unseen), the tile preview stopped */
 function fromOutside(): void {
+    saverClose();
     tileMenu.close();
     question.close();
     if (promptMade) {
@@ -3926,7 +4139,13 @@ function linkTarget(text: string): { video: string; list: string; t: number } | 
  * list alone plays as a playlist; the app comes to the front as it is (the shell's Intent) */
 function openLink(): void {
     var shell = android();
-    var text = shell && shell.link ? shell.link() : '';
+    playLink(shell && shell.link ? shell.link() : '');
+}
+
+function playLink(text: string): void {
+    if (text && heldBack(function () { playLink(text); })) {
+        return;
+    }
     var target = text ? linkTarget(text) : null;
     if (!target) {
         if (text) {
@@ -3935,7 +4154,7 @@ function openLink(): void {
         return;
     }
     if (target.video) {
-        castPlay(target.video, target.t, null);
+        castPlay(target.video, target.t, ownMix(target.video));
     } else {
         tileMenu.close();
         question.close();
@@ -3969,9 +4188,33 @@ document.addEventListener('webOSRelaunch', function (e) {
 function pictureRuns(): boolean {
     return tv.busy || own.running || preview.playsWhole || !!own.miniId || screenIsOff();
 }
-initScreenSaver(pictureRuns);
+initScreenSaver(function () { return pictureRuns() || saverKeepsOn(); });
 // Dim the screen after a wait without a key (Settings › Screen off), when no picture runs
 initDim(pictureRuns);
+// The app's own screensaver, by the same wait: Home's recommended videos, as Home's filters leave them
+initSaver({
+    blocked: function () { return document.hidden || pinPad.shown || locked(); },
+    shows: function () { preview.stop(); },
+    videos: function () {
+        return home().then(function (rows) {
+            var seen: { [id: string]: boolean } = {};
+            var videos: Video[] = [];
+            filterShelves('home', rows.shelves).forEach(function (s) {
+                s.videos.forEach(function (v) {
+                    if (!s.shorts && !v.page && !v.short && !v.movie && !v.upcoming && !seen[v.id]) {
+                        seen[v.id] = true;
+                        videos.push(v);
+                    }
+                });
+            });
+            return videos;
+        });
+    },
+    play: function (video) {
+        fromOutside();
+        play(video);
+    }
+});
 // While a player covers the app, the app is hidden and its pictures released after a while.
 // With the app's player, YouTube's app shuts down again after playing what the app's player
 // could not (kept while focus is back on a film).
@@ -4222,6 +4465,10 @@ switchSection(rowSection(startRow) || startPage(), false, true);
 // (a card's or another app's video, asked for above, covers the screen only now there is one: nothing drawn under it)
 if (own.shown) {
     own.onShown(true);
+}
+// (a locked profile: its PIN before anything of it can be used; its name and picture come with the account)
+if (locked()) {
+    lockNow();
 }
 // The logo's list names the account; a guest gets "Who's watching?"
 knowAccount();

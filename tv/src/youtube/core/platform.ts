@@ -70,6 +70,9 @@ export interface AndroidShell {
      * arib-std-b67: HLG; its 10-bit profile for that range), at this size and frame rate (0: any). Missing in shells
      * built before it */
     decodesHdr?(codec: string, eotf: string, width: number, height: number, fps: number): boolean;
+    /** Whether the app's own player plays this Dolby sound (ac-3, ec-3) in 5.1 here: the sound output in use now takes
+     * it as it is, or the device decodes it. Missing in shells built before it */
+    playsSound?(codec: string): boolean;
     /** The device's maker, model and Android version. Missing in shells
      * built before it */
     device?(): string;
@@ -140,6 +143,20 @@ export interface AndroidShell {
      * shellSays). False: not taken (an address that is not https, a sha256 that is not one, an install already on its
      * way). Missing in shells built before it */
     installUpdate?(url: string, sha256: string, quiet: boolean): boolean;
+    /** Yandex's voice-over translation of a video (api/voice.ts; Voice.java), each call with the page's key, as keep: one
+     * asked for (JSON: id, title, duration, from, to, lively, volume, audio {url, length}), stopped, the
+     * speech's volume (0-1), and the video's clock where the web view's player plays it. How it goes to
+     * window.meetubeVoice(state), its subtitles to window.meetubeVoiceCues(id, cues). Missing in shells built before it */
+    voice?(json: string, token: string): void;
+    voiceStop?(token: string): void;
+    voiceVolume?(v: number, token: string): void;
+    voiceTime?(t: number, paused: boolean, rate: number, token: string): void;
+    /** The viewer's Yandex account for the lively voices (YandexAccount.java): '{"login": ...}' or '{}', a new sign-in
+     * on Yandex's own pages over the app (YandexSignIn.java; the result to window.meetubeYandex: {login} or {error}),
+     * and signed out */
+    yandexAccount?(token: string): string;
+    yandexSignIn?(token: string): void;
+    yandexSignOut?(token: string): void;
 }
 
 /** webOS TV 1.x-2.x's old engine: promise.js stood in for its Promise and marked it (never where the engine names its

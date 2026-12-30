@@ -355,7 +355,7 @@
     <string name="meetune_spatial_cinema">Кинотеатр</string>
     <string name="meetune_spatial_cinema_summary">Самый широкий и просторный, с более глубоким басом</string>
     <string name="meetune_spatial_wide">Широкий</string>
-    <string name="meetune_spatial_wide_summary">Чётко и широко, стерео раздвинуто с небольшим кроссфидом</string>
+    <string name="meetune_spatial_wide_summary">Чётко и широко, стерео раздвинуто</string>
     <string name="meetune_head_tracking">Отслеживание головы</string>
     <string name="meetune_head_tracking_summary">Звук остаётся на месте, когда вы поворачиваете голову, в наушниках с такой функцией. Начнёт работать со следующей песни</string>
     <string name="meetune_head_tracking_summary_none">Нужен пространственный звук этого телефона: наденьте наушники с его поддержкой и включите его в их настройках Bluetooth</string>
@@ -595,4 +595,13 @@
     <string name="meetune_remove_cards_ask">Удалить из библиотеки (%1$d)? Созданные вами плейлисты будут удалены навсегда.</string>
     <string name="meetune_swipe_anywhere">Сворачивать свайпом вниз в любом месте</string>
     <string name="meetune_swipe_anywhere_summary">Свайп вниз от любой части плеера сворачивает его. Если выкл., только свайп, начатый сверху</string>
+    <string name="meetune_enhance">Улучшение звука</string>
+    <string name="meetune_enhanced">Улучшенный звук</string>
+    <string name="meetune_enhance_summary">Подстраивается под каждую песню: мягко поднимает глухие верха и слабый бас, смягчает резкий или гулкий звук. Песни, которые уже звучат ровно, почти не меняются</string>
+    <string name="meetune_skip_silence">Пропуск тишины</string>
+    <string name="meetune_skip_silence_summary">Пропускает беззвучные части песен</string>
+    <string name="meetune_play_closed">Играть после закрытия приложения</string>
+    <string name="meetune_play_closed_summary">Песня и очередь после неё играют дальше, когда вы убираете FHTube из недавних приложений. Если выключено, музыка останавливается вместе с приложением</string>
+    <string name="meetune_car_playlists_first">Сначала ваши плейлисты</string>
+    <string name="meetune_car_playlists_first_summary">В медиатеке машины ваши плейлисты идут перед понравившейся музыкой, загрузками и другими постоянными плитками.</string>
 </resources>

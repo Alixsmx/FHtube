@@ -57,7 +57,7 @@ import okhttp3.WebSocketListener;
 public final class Party {
     /** FHTUBE: our own relay's address (party-relay/README.md); while empty, the party shows nowhere. */
     static final String RELAY = "";
-    public static final boolean READY = !RELAY.isEmpty();
+    public static final boolean READY = RELAY != ""; // a constant, so it reads without starting this class
     private static final String TAG = "Party";
     private static final Pattern VIDEO_ID = Pattern.compile("[\\w-]{11}");
     private static final long TICK_MS = 500, HEARTBEAT_MS = 10_000, CLOCK_MS = 60_000;
@@ -520,6 +520,7 @@ public final class Party {
 
     private static void changed(Context context, int message) {
         lightParty();
+        com.newtube.mobile.ui.playback.MiniPlayerBridge.applySkipSilence(); // off in a party, back after it
         if (sParty == null) PartyChat.hideBubble();
         if (sChat != null) sChat.run();
         if (sSheet != null) sSheet.accept(message); // a snackbar would lie under it

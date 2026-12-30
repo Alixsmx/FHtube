@@ -23,9 +23,9 @@ import { Centring, fitImg, h, keepCentredIn, measureCentring, setShown, setSrc, 
 import { language, LANGUAGES, setLanguage, tr, trn } from '../core/i18n.js';
 import { KEY, restMs } from '../core/keys.js';
 import { holding, takesPointer } from '../core/pointer.js';
-import { android, foundOnNetwork } from '../core/platform.js';
+import { android, foundOnNetwork, tizen } from '../core/platform.js';
 import { cardsShown, hasHomeCards } from '../api/home-cards.js';
-import { hasHomeRows, removeRow, rowChanges, rowsShown } from '../api/home-rows.js';
+import { addRow, fillRow, hasHomeRows, isRow, isTopic, removeRow, rowChanges, rowsShown, topicRows } from '../api/home-rows.js';
 import { nativeHook } from '../player/engine.js';
 import { applyBuffer, applyEffects, applyPip, effectsWork, EQ_BASS_BOOST, EQ_OFF, equalizerPresets, pipWorks } from '../android/effects.js';
 import { lineDown } from '../player/networks.js';
@@ -43,10 +43,10 @@ import { FilterScreen } from '../api/filters.js';
 import { ALWAYS, audioLanguages, countries, languageName, offeredLanguages } from '../api/languages.js';
 import { channelChanges, ChannelCaptions, channelList, forgetChannels, setChannel } from '../api/channel-captions.js';
 import { forgetSpeeds, keptCount, KeptSpeed, keptSpeeds, setKeptSpeed, speedChanges, speedName, SPEEDS, SpeedsOf } from '../api/speeds.js';
-import { AI_NAME, BOOSTS, CAPTION_SIZES, Choice, CLOCK_STYLES, Choices, ChoiceSetting, HIGHEST, HomeRow, MARGINS, prefDefault, prefs, Prefs, setNames, setPref, Value, VOLUMES, JUMPS } from '../api/prefs.js';
+import { AI_NAME, BOOSTS, CAPTION_SIZES, Choice, CLOCK_STYLES, Choices, ChoiceSetting, DUCKS, HIGHEST, HomeRow, MARGINS, prefDefault, prefs, Prefs, setNames, setPref, Value, VOICE_LANGUAGES, VOLUMES, JUMPS } from '../api/prefs.js';
 import { keyName, shortcutOf, shortcuts } from '../api/shortcuts.js';
 import { PARTS } from '../api/sponsorblock.js';
-import { codecPlays, codecUntried, hdrBlocked, hdrState, routeState, smallScreen, soundName, soundPlays, SOUNDS } from '../api/streams.js';
+import { codecPlays, codecUntried, hdrBlocked, hdrState, routeState, smallScreen, soundName, soundPlays, SOUNDS, shellSound } from '../api/streams.js';
 import { appVersion, checkAgain, hasVersionCheck, newerVersion, updateNow } from '../api/update.js';
 import { account } from '../api/youtube.js';
 import { apply, askToClear } from '../ui/account.js';
@@ -65,6 +65,7 @@ import { Question } from '../ui/question.js';
 import { NOT_PICTURE, TOO_BIG, TOO_LARGE, TOO_LARGE_BY_ADDRESS } from '../ui/pictures.js';
 import { PROBLEM, toast } from '../ui/toast.js';
 import { dimShow } from '../ui/dim.js';
+import { saverShow } from '../ui/saver.js';
 import { screenOff } from '../ui/screen-off.js';
 import { backUp, canBackUp, findBackup, restore, seeFiles } from '../api/backup.js';
 import { LOADING_SIGNS } from '../ui/signs.js';
@@ -76,6 +77,8 @@ import { TextSizePage } from './text-size-page.js';
 import { TileSizePage } from './tile-size-page.js';
 import { TileScreen } from '../ui/tile-sizes.js';
 import { DonatePage } from './donate-page.js';
+import { YandexPage } from './yandex-page.js';
+import { hasVoice, voiceVolume, yandexLogin } from '../api/voice.js';
 import { ProblemsPage, problemsHint, problemsTitle } from './problems-page.js';
 import { ShortcutHost, ShortcutsPage } from './shortcuts.js';
 import { SignPreview, signSays } from './sign-preview.js';
@@ -135,7 +138,7 @@ interface Setting {
 /** The pages of Settings' own, by the names it holds them under, in the order one is looked for before another (the
  * typing page opens over Colours and Filters: it is before them). A page not named here gets no key and is not
  * closed with Settings: one list, so a new page is added once */
-var SUBS = ['languages', 'chat', 'keys', 'log', 'donate', 'typing', 'colours', 'icons', 'sizes', 'tileSizes'];
+var SUBS = ['languages', 'chat', 'keys', 'log', 'donate', 'typing', 'colours', 'icons', 'sizes', 'tileSizes', 'yandex'];
 
 /** A page of Settings' own over it: it takes every key while shown */
 interface SubPage {
@@ -199,12 +202,24 @@ function homeRows(): Setting {
         row(tr('Subscriptions'), tr('The newest videos of your subscriptions, as a row of their own'), 'homeRowSubs'),
         row(tr('Home'), tr('The videos Home shows you, as a row of their own'), 'homeRowHome'),
         row(tr('Watch later'), tr('Your Watch later list, as a row of its own'), 'homeRowLater')
-    ];
+    ].concat(topicRows().map(topicRow));
     return { label: tr('Rows'), summary: tr('FHTube\'s own rows on the TV\'s home screen; each keeps itself fresh, also while FHTube is closed'),
         picture: pic('location'), group: built, made: -1, remake: { stamp: rowChanges, settings: function () {
-            var own = prefs().tvRows;
+            var own = prefs().tvRows.filter(function (r) { return !isTopic(r.browseId); });
             return built.concat(own.length ? own.map(ownRow) : [noOwnRows()]);
         } } };
+}
+
+/** One of YouTube's topics as a row on the TV's home screen, on or off (kept among the viewer's own rows) */
+function topicRow(r: HomeRow): Setting {
+    return pick(r.title, tr('The videos of this topic, as a row of their own'), pic('location'), onOff('', tr('not on the home screen')),
+        function () { return isRow(r.browseId); }, function (on) {
+            if (on && !isRow(r.browseId)) {
+                addRow(r, fillRow);
+            } else if (!on) {
+                removeRow(r.browseId);
+            }
+        });
 }
 
 /** A row of the viewer's own: kept, or taken away */
@@ -250,10 +265,22 @@ function pref<K extends keyof Prefs>(label: string, summary: string, picture: st
     });
 }
 
+/** How far ahead videos load (prefs readAhead). Small is the Android app's only: elsewhere it is Medium */
+function bufferSize(): Setting {
+    var sizes: Choice[] = [
+        { value: 0, name: tr('Small'), note: tr('about {1} seconds ahead, the least memory', 20) },
+        { value: 1, name: tr('Medium'), note: tr('about {1} seconds ahead', 30) },
+        { value: 2, name: tr('Large'), note: tr('up to {1} seconds ahead, as the TV\'s memory allows', 60) },
+        { value: 3, name: tr('Extra large'), note: tr('up to {1} seconds ahead, as the TV\'s memory allows', 120) }
+    ];
+    return pref(tr('Buffer size'), tr('How much of a video is loaded ahead. A larger one helps where 4K videos stop to load'), pic('clear_search_history'), 'bufferSize',
+        effectsWork() ? sizes : sizes.slice(1), applyBuffer);
+}
+
 /** The Android app's sound effects (android/effects.ts), none where the page has no video layer of the app's */
 function soundEffects(): Setting[] {
     if (!effectsWork()) {
-        return [];
+        return tizen() ? [bufferSize()] : [];
     }
     return [
         pref(tr('Equalizer'), tr('Shapes the sound of videos in FHTube\'s player'), pic('clear_search_history'), 'equalizer', function () {
@@ -274,12 +301,13 @@ function soundEffects(): Setting[] {
         pref(tr('Volume boost'), tr('Makes videos louder than they are, without distortion'), pic('clear_search_history'), 'volumeBoost', BOOSTS.map(function (b) {
             return b === 100 ? { value: b, name: tr('Off'), note: tr('as loud as the video is') } : { value: b, name: b + ' %', note: '' };
         }), applyEffects),
-        pref(tr('Buffer size'), tr('How much of a video is loaded ahead. A larger one helps where 4K videos stop to load'), pic('clear_search_history'), 'bufferSize', [
-            { value: 0, name: tr('Small'), note: tr('about {1} seconds ahead, the least memory', 20) },
-            { value: 1, name: tr('Medium'), note: tr('about {1} seconds ahead', 30) },
-            { value: 2, name: tr('Large'), note: tr('up to {1} seconds ahead, as the TV\'s memory allows', 60) },
-            { value: 3, name: tr('Extra large'), note: tr('up to {1} seconds ahead, as the TV\'s memory allows', 120) }
-        ], applyBuffer)
+        pref(tr('Night mode'), tr('Makes speech and quiet sounds louder while loud scenes stay as they are, so the volume can stay low'), pic('clear_search_history'), 'nightMode', [
+            { value: 0, name: tr('Off'), note: '' },
+            { value: 1, name: tr('Low'), note: tr('quiet sounds a little louder') },
+            { value: 2, name: tr('Medium'), note: tr('quiet sounds clearly louder') },
+            { value: 3, name: tr('High'), note: tr('quiet sounds much louder') }
+        ], applyEffects),
+        bufferSize()
     ].concat(pipWorks() ? [
         pref(tr('Picture in picture'), tr('What Home does in a video on the whole screen'), pic('clear_search_history'), 'pip',
             onOff(tr('the video goes on in a small window'), tr('the video stops, as the app goes off the screen')), applyPip)
@@ -390,10 +418,13 @@ function autoHideSetting(apply: () => void, tryIt: (side: string, px: number | n
             if (channels && side) {
                 list.push(channels);
             }
-            list.push(margin('margin-left', prefs().autoHideLeft, on.indexOf('sidebar') >= 0),
+            list.push(margin('margin-left', prefs().autoHideLeft, on.indexOf('sidebar') >= 0 || prefs().compactSidebar),
                 { value: 'top', name: tr('Search bar and clock'), note: tr('they show as you go up to the search bar or open the sidebar') });
             if (channels && !side) {
                 list.push(channels);
+            }
+            if (on.indexOf('top') >= 0) {
+                list.push({ value: 'bar', name: tr('Never show the search bar'), note: tr('going up does not bring it back; Search is in the sidebar') });
             }
             list.push(margin('margin-top', prefs().autoHideTop, on.indexOf('top') >= 0));
             return list;
@@ -660,6 +691,9 @@ var NONE = '';
 
 /** A held Up or Down draws the right side once it rested this long (ms; repeats come ~50-100 apart) */
 var PANEL_REST_MS = 150;
+/** The choices laid out at first, and past the focus: more than the panel shows. App language has some 60, each in its
+ * own script: laid out all at once, they held a slow TV's list up for a third of a second */
+var CHOICES_VIEW = 14;
 
 /** The prefs that are lists of choices, each set by itself (several) */
 type ListPref = 'skip' | 'dearrowOptions' | 'listButtons' | 'hideHome' | 'hideSubs' | 'hideSearch' | 'hideChannel' | 'hideLater' | 'hideRelated' |
@@ -1196,7 +1230,9 @@ export function soundChoices(): Choice[] {
     var without = tr('a video without it plays as with Auto');
     var surround = prefs().sabr ? tr('surround sound; a video without it plays with AAC') :
         tr('requires SABR: only SABR has this sound, so while it is chosen videos are fetched by SABR, which starts a bit slower; a video without it plays with AAC');
-    return ([{ value: 'auto', name: tr('Auto'), note: tr('Dolby Digital 5.1 where a video has it, else AAC') }] as Choice[]).concat(SOUNDS.map(function (sound) {
+    // (Dolby that Android's own player alone plays is never Auto's: api/streams.ts shellSound)
+    var auto = shellSound('ac3') && soundPlays('ac3') ? tr('AAC; Dolby sound plays only when you choose it here') : tr('Dolby Digital 5.1 where a video has it, else AAC');
+    return ([{ value: 'auto', name: tr('Auto'), note: auto }] as Choice[]).concat(SOUNDS.map(function (sound) {
         return !soundPlays(sound) ? { value: sound, name: soundName(sound), note: tr('this TV cannot play it'), off: true } :
             { value: sound, name: soundName(sound), note: sound === 'aac' || sound === 'opus' ? without : surround };
     }));
@@ -1279,6 +1315,8 @@ interface Brand {
     /** Opens the page to type on under title, nothing typed yet (Settings › Filters › Keywords); taken: told the text
      * typed, the right side drawn anew after */
     type(title: string, taken: (text: string) => void, start?: string): void;
+    /** Opens the Yandex sign-in page (views/yandex-page.ts) */
+    yandex(): void;
 }
 
 /** The columns of a grid of logo tiles */
@@ -1573,7 +1611,10 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             return themes().map(function (t) { return { value: t.id, name: t.name, note: '' }; });
         }, function (id) { applyTheme(String(id)); }));
     }
-    theme.push(coloursSetting(brand), fontSetting(), textSizeSetting(brand), tileSizeSetting(brand), iconsPageSetting(brand), signSetting(brand),
+    theme.push(coloursSetting(brand), fontSetting(), textSizeSetting(brand), tileSizeSetting(brand), iconsPageSetting(brand),
+        pref(tr('Plain glass'), tr('How the top bar, its pills and the clock look'), 'black.png', 'plainGlass',
+            onOff(tr('simple see-through glass, the same as the sidebar'), tr('as the theme draws them')), applyLookSoon),
+        signSetting(brand),
         // (the looks of Theme, each the same for everyone, and the account's own)
         whoSetting());
     // Branding, under its own small heading, where the TV has a home screen entry the app can change (webOS): its logo,
@@ -1742,6 +1783,9 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             // (the sidebar in edit mode, the keys in it: main.ts editSidebar; Back there comes back to this row)
             pageSetting(tr('Edit sidebar'), tr('The sidebar\'s entries in your own order, and the ones you don\'t use hidden'), pic('location'), sidebar,
                 tr('Edit sidebar'), sidebarNote),
+            // (taken as Auto-hide is: main.ts autoHide)
+            pref(tr('Compact sidebar'), tr('How the sidebar shows beside the screens'), pic('location'), 'compactSidebar',
+                onOff(tr('a small button with the screen\'s name; the sidebar opens over the screen'), tr('the sidebar\'s icons stay beside the screens')), hide),
             // (taken by the app at once, the screens moved behind the choices: main.ts autoHide; its margins in its
             // choices, each shown on the app as the focus is on it, set by OK: main.ts tryMargins)
             autoHideSetting(hide, margin),
@@ -1837,10 +1881,11 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
                     { value: 'dislike', name: tr('Dislike'), note: '' },
                     { value: 'comments', name: tr('Comments'), note: '' },
                     { value: 'save', name: tr('Save'), note: '' },
-                    { value: 'chat', name: tr('Live chat'), note: '' },
+                    { value: 'chat', name: tr('Live chat'), note: '' }
+                ].concat(hasVoice() ? [{ value: 'voice', name: tr('Yandex voice-over'), note: '' }] : []).concat([
                     { value: 'subtitles', name: tr('Subtitles'), note: '' },
                     { value: 'mini', name: tr('Mini player'), note: '' }
-                ];
+                ]);
             }),
             // Its picture drawn for the app in the style of YouTube's
             pref(tr('Most replayed'), tr('A graph over the progress bar in FHTube\'s player of the parts people watch again the most, from YouTube'),
@@ -1896,6 +1941,7 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             ]),
             // (the screens draw their rows again as they show next: api/filters.ts stampedOn; the player's with its next video)
             pref(tr('Views on tiles'), tr('The channel, views and age under a tile'), pic('send_feedback'), 'tileViews', [
+                { value: 'icon', name: tr('With an icon'), note: '\u25b7 ' + shortCount(20000) },
                 { value: 'word', name: tr('With the word'), note: trn(VIEWS, 20000, shortCount(20000)) },
                 { value: 'number', name: tr('Number only'), note: shortCount(20000) },
                 { value: 'hidden', name: tr('Hidden'), note: '' }
@@ -1926,6 +1972,19 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
             ]),
             // (its picture drawn for the app: AiSList has no logo of its own)
             group('AiSList', aislist(brand.type)),
+            pref(tr('Screensaver'), tr('Like a phone\'s lock screen: a big clock over your recommended videos. Press OK twice to play the one showing; OK once or Back closes it'),
+                'screenoff.png', 'saverAfter', [
+                    { value: 0, name: tr('Never'), note: tr('the TV\'s own screensaver comes as usual') },
+                    { value: 1, name: tr('After 1 minute'), note: tr('comes when nothing has been pressed for this long and no video plays; shown now, any button closes it') },
+                    { value: 3, name: tr('After 3 minutes'), note: tr('comes when nothing has been pressed for this long and no video plays; shown now, any button closes it') },
+                    { value: 5, name: tr('After 5 minutes'), note: tr('comes when nothing has been pressed for this long and no video plays; shown now, any button closes it') },
+                    { value: 10, name: tr('After 10 minutes'), note: tr('comes when nothing has been pressed for this long and no video plays; shown now, any button closes it') },
+                    { value: 15, name: tr('After 15 minutes'), note: tr('comes when nothing has been pressed for this long and no video plays; shown now, any button closes it') }
+                ], function () {
+                    if (prefs().saverAfter) {
+                        saverShow();
+                    }
+                }),
             group(tr('Screen off and dimming'), [
                 // Choosing one shows it; its picture drawn for the app, as Most replayed's
                 pref(tr('Screen off'), tr('How the screen goes black while the sound plays on: the Screen off shortcut (Settings › Remote) or the player\'s settings.'),
@@ -1960,8 +2019,39 @@ function meetube(pages: StartPage[], more: (pref: LanguagePref) => void, chat: (
                     { value: true, name: tr('The screen wakes'), note: tr('the screen comes back for the new video') }
                 ])
             ])
-        ] },
+        ].concat(hasVoice() ? [group(tr('Yandex voice-over'), voiceSettings(brand))] : []) },
         { title: tr('Remote'), settings: [shortcutsSetting(keys)] }
+    ];
+}
+
+/** Yandex's voice-over translation (api/voice.ts, player/voice-over.ts; the Android app alone): on at all, by itself
+ * with every video, the language, the lively voices and the account they need, the speech's volume and the video's own
+ * while it speaks, Yandex's subtitles with it, and a sound when a translation waited for is ready */
+function voiceSettings(brand: Brand): Setting[] {
+    var picture = 'yandex-voice.svg';
+    return [
+        pref(tr('Yandex voice-over'), tr('Yandex translates the video and speaks the translation over it: the translate button under the video, or a shortcut (Settings › Remote)'),
+            picture, 'voiceOn', onOff(tr('the translate button shows under videos'), tr('no translate button'))),
+        pref(tr('Automatically'), tr('Whether every video starts with Yandex\'s voice-over'), picture, 'voiceAuto',
+            onOff(tr('each video is translated as it starts; the translate button turns it off for that video'), tr('only when you press the translate button'))),
+        pref(tr('Language'), tr('The language Yandex speaks the translation in'), picture, 'voiceTo', VOICE_LANGUAGES),
+        pref(tr('Lively voices'), tr('Yandex\'s lively voices, more like the speakers\' own; for some languages only, and only with a Yandex account'),
+            picture, 'voiceLively', onOff(tr('where you are signed in to Yandex below'), tr('the standard voice always'))),
+        pageSetting(tr('Yandex account'), tr('Sign in on Yandex\'s page right here on the TV, by its QR code with your phone or by login'), picture,
+            function () { brand.yandex(); }, tr('Open it'), function () {
+                var login = yandexLogin();
+                return login === null ? tr('not signed in') : login ? tr('signed in as {1}', login) : tr('signed in');
+            }),
+        pref(tr('Translation volume'), tr('How loud the translation speaks'), picture, 'voiceVolume', VOLUMES.map(function (level) {
+            return { value: level, name: level + ' %', note: '' };
+        }), function () { voiceVolume(); }),
+        pref(tr('Original volume'), tr('How loud the video\'s own sound stays while the translation speaks'), picture, 'voiceDuck', DUCKS.map(function (level) {
+            return { value: level, name: level + ' %', note: level === 100 ? tr('not lowered') : level === 0 ? tr('silent') : '' };
+        })),
+        pref(tr('Subtitles'), tr('Yandex\'s subtitles in the language it speaks, shown as the translation starts (also a choice of the player\'s Subtitles)'),
+            picture, 'voiceSubtitles', onOff(tr('shown with the translation'), tr('only when you choose them in the player'))),
+        pref(tr('Sound when ready'), tr('A short sound when the translation is ready'),
+            picture, 'voiceChime', onOff(tr('a short sound plays'), tr('no sound')))
     ];
 }
 
@@ -2289,6 +2379,8 @@ export class SettingsView implements View {
     private choices: Choice[] = [];
     private buttons: { el: HTMLElement; check: HTMLElement }[] = [];
     private button = 0;
+    /** How many of the choices' buttons are laid out: a screenful, then as far past the focus as one (drawButtons) */
+    private laidOut = 0;
     /** The setting whose choices are shown over the app (Setting.preview; null: none) */
     private previewing: Setting | null = null;
     /** The screen behind is shown (true) or let be (false) while a setting's choices are shown on the app */
@@ -2341,6 +2433,7 @@ export class SettingsView implements View {
     private keys: ShortcutsPage | null = null;
     private log: ProblemsPage | null = null;
     private donate: DonatePage | null = null;
+    private yandex: YandexPage | null = null;
     /** The focus is leaving for the sidebar's edit mode (Edit sidebar): the place in Settings kept for its return */
     private forSidebar = false;
     /** The account's History & data group as shown */
@@ -2356,7 +2449,7 @@ export class SettingsView implements View {
      * (gets keys first while shown); restart: starts the app again (a new language); host: what Shortcuts needs;
      * clock: draws the screens' clock in a style tried (null: as it is set) */
     constructor(private link: () => Promise<string>, pages: StartPage[], private question: Question, restart: () => void, private host: ShortcutHost,
-        editSidebar: () => void, clock: (style: string | null) => void) {
+        editSidebar: () => void, clock: (style: string | null) => void, pin: { open: () => void; set: () => boolean }) {
         this.el = h('div', 'by-settings by-settings--split');
         setShown(this.el, false);
         this.el.appendChild(h('div', 'by-settings-title', tr('Settings')));
@@ -2394,12 +2487,13 @@ export class SettingsView implements View {
                 chosen: function (e) { self.brandChosen(e); }, colours: function (mode) { self.openColours(mode); },
                 saveLook: function () { self.saveLook(); }, icons: function () { self.openIcons(); }, sizes: function () { self.openSizes(); },
                 tiles: function () { self.openTiles(pages); },
-                sign: function (id) { self.previewSign(id); }, song: function (look) { self.previewSong(look); }, type: function (title, taken, start) { self.typeText(title, taken, start); } }).forEach(function (c) {
+                sign: function (id) { self.previewSign(id); }, song: function (look) { self.previewSong(look); }, type: function (title, taken, start) { self.typeText(title, taken, start); }, yandex: function () { self.openYandex(); } }).forEach(function (c) {
             self.addCategory(c);
         });
         // (History first: the account's own come and go after it)
         this.accountOwn = ([historySetting(), pref(tr('Choose an account at start'), tr('What FHTube opens on, after its opening'), 'black.png', 'askWho',
-            onOff(tr('the accounts on this TV, a guest and Add account'), tr('straight into the account used last'))), tr('Link TV & phone')] as (Setting | string)[]).concat(foundOnNetwork() ? LINK : LINK.filter(function (way) { return !way.wifi; }));
+            onOff(tr('the accounts on this TV, a guest and Add account'), tr('straight into the account used last'))), pageSetting(tr('PIN lock'), tr('This profile opens only with its PIN, so others at home stay out of it. Each profile can have its own.'),
+            pic('parent_code'), pin.open, tr('Set or remove the PIN'), function () { return pin.set() ? tr('On') : tr('Off'); }), tr('Link TV & phone')] as (Setting | string)[]).concat(foundOnNetwork() ? LINK : LINK.filter(function (way) { return !way.wifi; }));
         this.account = this.addCategory({ title: tr('Account & phone'), settings: this.accountOwn });
         // About; under it Update and Check for new versions, in a build that has the service's address, and Latest
         // problems
@@ -2799,6 +2893,18 @@ export class SettingsView implements View {
         this.donate.open();
     }
 
+    /** The Yandex sign-in (Settings › Add-ons › Yandex voice-over › Yandex account) over the whole screen */
+    private openYandex(): void {
+        var self = this;
+        if (!this.yandex) {
+            this.yandex = new YandexPage(this.el);
+            // (signed in or out with no key of ours closing the page: the sign-in's answer comes by itself; the
+            // account's button and its line say so at once)
+            this.yandex.changed = function () { self.redrawn(true); };
+        }
+        this.yandex.open();
+    }
+
     /** Shortcuts over the whole screen (in this screen, so hidden with it when a video starts over it) */
     private openKeys(): void {
         this.keys = this.keys || new ShortcutsPage(this.el, this.host, this.question);
@@ -3138,6 +3244,13 @@ export class SettingsView implements View {
         return measureCentring(shown.list, this.middle.offsetHeight, shown.rows);
     }
 
+    /** The profile's PIN was set or taken off (main.ts pinMenu): the lines and the right side anew */
+    pinSet(): void {
+        this.drawn = null;
+        this.drawFocus();
+        this.changed();
+    }
+
     /** Something may be set anew: the lines say how (a group's list on the right: its lines too) */
     private changed(): void {
         this.changes++;
@@ -3251,8 +3364,12 @@ export class SettingsView implements View {
             this.tilesOf = tiles;
             this.buttonsBox.innerHTML = '';
             this.buttonsBox.className = 'by-settings-buttons' + (s.grid ? ' by-settings-buttons--grid by-settings-buttons--grid' + s.grid : '');
-            this.buttons = this.choices.map(function (c) {
+            this.laidOut = s.grid ? this.choices.length : CHOICES_VIEW;
+            this.buttons = this.choices.map(function (c, i) {
                 var button = s.grid ? choiceTile(c) : choiceButton(c);
+                if (i >= self.laidOut) {
+                    button.el.style.display = 'none';
+                }
                 self.buttonsBox.appendChild(button.el);
                 return button;
             });
@@ -3313,6 +3430,9 @@ export class SettingsView implements View {
         var c = s.choices;
         var inChoices = this.place === 'choices';
         var noted = -1;
+        for (; inChoices && this.laidOut < Math.min(this.buttons.length, this.button + CHOICES_VIEW); this.laidOut++) {
+            this.buttons[this.laidOut].el.style.display = '';
+        }
         for (var i = 0; i < this.buttons.length; i++) {
             var isSet = !!c && c.isSet(this.choices[i].value);
             setShown(this.buttons[i].check, isSet);

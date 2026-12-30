@@ -39,7 +39,8 @@
 // a slow device draws in one frame (ui/theme.ts applySlides); on by default.
 // longTitles: a title too long for its tile, on the tile the focus rests on (issue #31; ui/long-title.ts): 'unfold' (on
 // more lines), 'scroll' (it glides to its end and back) or '' (it ends in dots); off by default.
-// tileViews: a tile's view count: 'word' ("20K views"), 'number' ("20K", as YouTube's TV app) or 'hidden' (api/dislikes.ts viewsLine).
+// tileViews: a tile's view count: 'icon' (a play sign and "20K", as YouTube's TV app; the default), 'word' ("20K views"), 'number' ("20K")
+// or 'hidden' (api/dislikes.ts viewsLine).
 // chaptersPause: the video pauses while its chapters are picked from (Up in the app's player); off by default (it plays on).
 // quickJumps: a jump in a video lands in a window of its own, as a start does (player/dash.ts narrow).
 // keyboard: the keyboard Search and Settings' text boxes open with: 'app' (FHTube's) or 'tv' (the TV's own, or Android's:
@@ -82,10 +83,13 @@
 // watchButtons: the watch page's buttons that show (Settings > Screens > Player buttons, issue #58: PLAYER_BUTTONS);
 // play-pause and Settings always do.
 // backTwice: Back on the picture asks for a second Back before it closes the video (issue #52); off by default.
+// voiceOn, voiceAuto, voiceLively, voiceTo, voiceVolume, voiceDuck, voiceSubtitles, voiceChime: Yandex's voice-over translation
+// (Settings › Add-ons › Yandex voice-over, api/voice.ts; Android alone): off by default.
 // frameRate: the screen's refresh rate follows the video's (Android; issue #56): 'tv' as the TV's own setting says
 // (Android 12 on), 'on' always, 'off' never.
-// bufferSize: how much Android's player loads ahead (Loading.java; issue #57): 0 small, 1 medium, 2 large, 3 extra large.
+// bufferSize: how much Android's player loads ahead (Loading.java; issue #57): 0 small, 1 medium, 2 large (a Samsung's own), 3 extra large.
 // volumeBoost: videos louder than they are (%, one of BOOSTS; 100 none), without clipping (Effects.java; issue #59).
+// nightMode: quiet sound lifted, loud sound as it is (Effects.java; issue #84): 0 off, 1 low, 2 medium, 3 high.
 // osdText: how solid the player's info bar's small lines are, in % white (Settings › Screens › Info bar text, player/osd.ts):
 // one of OSD_TEXTS.
 // homeContinue, homeNext, homeLater, homeNew: FHTube's cards on the TV's home screen on Android (Settings › Screens ›
@@ -118,7 +122,7 @@
 // versionCheck: whether the app asks every minute if a newer version is out, and tells it (api/update.ts).
 
 import { KEY as BUTTON } from '../core/keys.js';
-import { oldEngine } from '../core/platform.js';
+import { oldEngine, tizen } from '../core/platform.js';
 import { forget, load, save } from '../core/store.js';
 import { LOADING_SIGNS } from '../ui/signs.js';
 import { VIDEO_FITS } from '../player/video.js';
@@ -143,6 +147,9 @@ export interface Prefs {
     theme: string;
     startPage: string;
     quality: number;
+    /** With a quality chosen: its 30 fps copy where the video has both (issue #71; api/streams.ts pickFormat); the
+     * player's quality menu sets it (own-player.ts pickQuality) */
+    fps30: boolean;
     /** The height downloads are fetched in (0: the most the video has; api/downloads.ts) */
     downloadQuality: number;
     codec: 'auto' | 'vp9' | 'av1' | 'h264';
@@ -167,6 +174,7 @@ export interface Prefs {
     /** Spatial sound: 0 off, 1 light, 2 wide */
     spatial: number;
     volumeBoost: number;
+    nightMode: number;
     bufferSize: number;
     frameRate: 'tv' | 'on' | 'off';
     backTwice: boolean;
@@ -205,7 +213,7 @@ export interface Prefs {
      * shows is not among the pills whatever these say */
     pillOrder: string[];
     pillHidden: string[];
-    /** Shorts' Auto scroll (the Short's More menu): 'on' (each Short goes on to the next at its end), 'off' (each plays
+    /** Shorts' Auto scroll (the Short's More menu): 'on' (each Short goes on to the next at its end), 'off' (the default: each plays
      * again), '' (YouTube's own choice for each Short) */
     shortsAuto: string;
     /** What slides out of sight until the viewer goes to it, of AUTO_HIDE ('sidebar', 'top', 'channels'; empty: nothing) */
@@ -349,7 +357,7 @@ export interface Prefs {
     slides: boolean;
     /** A title too long for its tile, shown whole once the focus rests on it: 'unfold', 'scroll', or '' not (ui/long-title.ts) */
     longTitles: string;
-    /** The view count on a tile: 'word', 'number' or 'hidden' (api/dislikes.ts viewsLine) */
+    /** The view count on a tile: 'icon', 'word', 'number' or 'hidden' (api/dislikes.ts viewsLine) */
     tileViews: string;
     /** The video pauses while its chapter row is open (player/own-player.ts openChapters) */
     chaptersPause: boolean;
@@ -402,6 +410,10 @@ export interface Prefs {
     sidebarFloat: string;
     /** The focused card filled with a gradient: 'on', or '' (ui/theme.ts tileFillRules) */
     tileFill: string;
+    /** The top bar, the pills and the clock in the floating sidebar's plain glass, not the look's own (ui/theme.ts plainGlass) */
+    plainGlass: boolean;
+    /** The sidebar as a small button with the name of the screen shown, opening over the screen (ui/theme.ts compactRules) */
+    compactSidebar: boolean;
     /** FHTube's look from before its floating sidebar and filled cards was given them, once (ui/theme.ts fillNewParts) */
     cardsFilled: boolean;
     /** The colour of the places one types in (the search bars, the text fields), #rrggbb ('' YouTube's greys:
@@ -503,6 +515,9 @@ export interface Prefs {
      * (0: never), and how dark it goes, in percent */
     dimAfter: number;
     dimLevel: number;
+    /** The screensaver (ui/saver.ts): the minutes without a button press after which it comes while no picture runs (0:
+     * never) */
+    saverAfter: number;
     /** The version check (api/update.ts): 'notify' (once a day the app asks whether a newer version is out,
      * and tells of one), 'quiet' (it asks, and tells nothing) or 'off' (it asks nothing) */
     versionCheck: string;
@@ -547,7 +562,28 @@ export interface Prefs {
     shortsOn: string[];
     /** The choice the Shorts on/off shortcut turns them back on to: 'shown' or 'screens' */
     shortsLast: string;
+    /** Yandex's voice-over translation (api/voice.ts; Android alone): offered at all (the player's button, Settings'
+     * rows), started by itself with every video, in Yandex's lively voices where signed in to Yandex, the language
+     * spoken (VOICE_LANGUAGES), the speech's volume and the video's own while it speaks (%, one of VOLUMES), and
+     * Yandex's subtitles in that language shown with it, and a short sound (the app's own) when a translation that
+     * was waited for is ready */
+    voiceOn: boolean;
+    voiceAuto: boolean;
+    voiceLively: boolean;
+    voiceTo: string;
+    voiceVolume: number;
+    voiceDuck: number;
+    voiceSubtitles: boolean;
+    voiceChime: boolean;
+    /** The stored watchButtons list knows the translate button ('voice'): written since it is one of them, or given it
+     * once where it was stored from before (prefs) */
+    voiceButton: boolean;
 }
+
+/** The languages Yandex's voice-over speaks (its TTS), each by its own name */
+export var VOICE_LANGUAGES: Choice[] = [{ value: 'ru', name: 'Русский', note: '' }, { value: 'en', name: 'English', note: '' }, { value: 'kk', name: 'Қазақша', note: '' }];
+/** The video's own sound while the voice-over speaks (%) */
+export var DUCKS = [100, 50, 30, 20, 10, 0];
 
 /** A row the viewer made on the TV's home screen (api/home-rows.ts): its id (the channel's or the playlist's), its name,
  * the page of its videos */
@@ -620,7 +656,7 @@ export var HIGHEST = 4320;
  * version check (the app on this TV, not a person), and the country the TV is in. Every other setting is each account's own (and the guest's): the
  * look, the player, the language, the shortcuts... (settings made by one user stay that user's: someone else who signs
  * in has their own) */
-var SHARED: { [name: string]: boolean } = { opening: true, openingTime: true, askWho: true, homeIcon: true, homeName: true, homeColor: true, versionCheck: true, equalizer: true, spatial: true, volumeBoost: true, bufferSize: true, frameRate: true, pip: true, backgroundAudio: true, country: true };
+var SHARED: { [name: string]: boolean } = { opening: true, openingTime: true, askWho: true, homeIcon: true, homeName: true, homeColor: true, versionCheck: true, equalizer: true, spatial: true, volumeBoost: true, nightMode: true, bufferSize: true, frameRate: true, pip: true, backgroundAudio: true, country: true };
 
 /** The TV's store: the shared settings, and every setting from before they were each account's, until an account
  * takes them (ownerIs) */
@@ -687,29 +723,30 @@ var OSD_TEXTS = [100, 85, 60];
 /** volumeBoost's choices (%): 150 from the start (the owner's wish, 2026-12-20: louder by default) */
 export var BOOSTS = [100, 150, 200, 300];
 /** The watch page's buttons that can be taken away, in its order (player/watch-page.ts) */
-export var PLAYER_BUTTONS = ['channel', 'description', 'subscribe', 'previous', 'next', 'volume', 'like', 'dislike', 'comments', 'save', 'chat', 'subtitles', 'mini'];
+export var PLAYER_BUTTONS = ['channel', 'description', 'subscribe', 'previous', 'next', 'volume', 'like', 'dislike', 'comments', 'save', 'chat', 'voice', 'subtitles', 'mini'];
 
 /** The name AiSList's reports go under while the viewer typed none (Settings › Add-ons › AiSList): no one's, saying
  * FHTube sent it (AiSList's extension sends what its user types there, "Anonymous" by its anonymous setting). Written
  * here alone: api/aislist.ts reportName falls back to it, Settings shows it from there */
 export var AI_NAME = 'anonymous-meetube-user';
 
-var DEFAULTS: Prefs = { skip: ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro', 'music_offtopic'], skipAsk: true, theme: 'youtube', startPage: 'home', quality: 0, downloadQuality: 1080, codec: 'auto', hdr: true, upscaled: true, protectedBest: false, sound: 'auto', preload: true, history: true, autoplay: true, autoplayWait: 10, stableVolume: false, voiceBoost: false, equalizer: -1, spatial: 0, volumeBoost: 150, bufferSize: 1, frameRate: 'tv', backTwice: false, watchButtons: PLAYER_BUTTONS, pip: true, miniPlayer: 'button', backgroundAudio: false, homeLook: 'meetube', volume: 100, previews: 'sound', channelBanner: 'video', railOrder: [], railHidden: [], railPins: [], pillOrder: [], pillHidden: [], shortsAuto: '', autoHide: [], autoHideLeft: 16, autoHideTop: 16, captions: '', captionsPerChannel: false, speed: 1, speedPerChannel: false, speedPerVideo: false, audioLanguage: '', country: '', captionStyle: 'words', captionSize: 100, captionText: '', captionBack: '', captionLine: '', captionLanguages: [], startSign: 'channel', startPicture: 'tile', sabr: false, nativePlayer: true, pictures: 'sharpest', replays: true, relatedHidden: false, dislikes: true, liveChat: true, chatMode: 'over', chatPosition: 'right', chatHeight: 'tall', chatBottom: 'ticker', chatSide: 'right', chatPicture: 'fit', chatBox: null, chatSize: 'normal', chatBackground: 'bubbles', chatOpacity: 75, chatTimes: false, chatAvatars: false, chatFade: 0, danmakuSpeed: 'normal', danmakuArea: '50', danmakuAuthor: true, danmakuColor: 'white', danmakuShade: true,
+var DEFAULTS: Prefs = { skip: ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro', 'music_offtopic'], skipAsk: true, theme: 'youtube', startPage: 'home', quality: 0, fps30: false, downloadQuality: 1080, codec: 'auto', hdr: true, upscaled: true, protectedBest: false, sound: 'auto', preload: true, history: true, autoplay: true, autoplayWait: 10, stableVolume: false, voiceBoost: false, equalizer: -1, spatial: 0, volumeBoost: 150, nightMode: 0, bufferSize: tizen() ? 2 : 1, frameRate: 'tv', backTwice: false, watchButtons: PLAYER_BUTTONS, pip: true, miniPlayer: 'button', backgroundAudio: false, homeLook: 'meetube', volume: 100, previews: 'sound', channelBanner: 'video', railOrder: [], railHidden: [], railPins: [], pillOrder: [], pillHidden: [], shortsAuto: 'off', autoHide: [], autoHideLeft: 16, autoHideTop: 16, captions: '', captionsPerChannel: false, speed: 1, speedPerChannel: false, speedPerVideo: false, audioLanguage: '', country: '', captionStyle: 'words', captionSize: 100, captionText: '', captionBack: '', captionLine: '', captionLanguages: [], startSign: 'channel', startPicture: 'tile', sabr: false, nativePlayer: true, pictures: 'sharpest', replays: true, relatedHidden: false, dislikes: true, liveChat: true, chatMode: 'over', chatPosition: 'right', chatHeight: 'tall', chatBottom: 'ticker', chatSide: 'right', chatPicture: 'fit', chatBox: null, chatSize: 'normal', chatBackground: 'bubbles', chatOpacity: 75, chatTimes: false, chatAvatars: false, chatFade: 0, danmakuSpeed: 'normal', danmakuArea: '50', danmakuAuthor: true, danmakuColor: 'white', danmakuShade: true,
     listLayout: 'stage', listPreview: 'sound', listAutoplay: true, listNumbers: 'charts', listDetails: true, listButtons: ['play', 'shuffle', 'repeat', 'save', 'shortcut'],
     listCarryOn: true, listKeep: true, listNext: 0, listDown: 'row', listSide: 'over', clock: 'date', clock12: false, videoClock: 'right', videoClockBar: true, videoClockEnds: false, barTime: 'length', osdText: 100, homeContinue: true, homeNext: true, homeLater: true, homeNew: true,
-    homeRowSubs: true, homeRowHome: false, homeRowLater: false, tvRows: [], cleanPicture: false, controlsHide: 5, slides: true, longTitles: '', tileViews: 'word', chaptersPause: false, keyboard: 'app', searchGlow: true, songScreen: 'drift', songBackground: 'blur', songStill: true, shortsRing: 'fades', shortsGlow: true, jumpOn: 'press', jumpSeconds: 10, quickJumps: true, background: '#000000', sidebar: '#000000', highlight: '', text: '', sidebarText: '', sidebarFloat: 'on', tileFill: 'on', cardsFilled: false, inputs: '#1a1a1a', buttons: '#262626', icons: '', railIcons: '', customLook: null, savedLooks: [], font: '', textSizes: {}, backgroundStyle: 'tint', sidebarStyle: '', inputsStyle: '', buttonsStyle: '',
+    homeRowSubs: true, homeRowHome: false, homeRowLater: false, tvRows: [], cleanPicture: false, compactSidebar: false, controlsHide: 5, slides: true, longTitles: '', tileViews: 'icon', chaptersPause: false, keyboard: 'app', searchGlow: true, songScreen: 'drift', songBackground: 'blur', songStill: true, shortsRing: 'fades', shortsGlow: true, jumpOn: 'press', jumpSeconds: 10, quickJumps: true, background: '#000000', sidebar: '#000000', highlight: '', text: '', sidebarText: '', sidebarFloat: 'on', tileFill: 'on', plainGlass: false, cardsFilled: false, inputs: '#1a1a1a', buttons: '#262626', icons: '', railIcons: '', customLook: null, savedLooks: [], font: '', textSizes: {}, backgroundStyle: 'tint', sidebarStyle: '', inputsStyle: '', buttonsStyle: '',
     progressBar: '', progressLoaded: '', signColour: '', signColour2: '', signColour3: '', playerPanels: '', whoLook: 'dark', subsLayout: '', tileSizes: '', subsRelevant: true, videoFit: '', logo: 'default', lookLogo: '', lookSign: '', homeIcon: 'default', homeName: '', homeColor: '', dearrow: '', aiList: '', aiMaybe: '', aiLabel: '', aiInSubs: false, aiChannels: [], aiNever: [], aiName: '', aiReport: false,
     dearrowOptions: ['thumbnails', 'frames', 'tidy'], keyboardRecent: [], colourRecent: [], shortcuts: SHORTCUTS,
-    screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, versionCheck: 'notify', incognito: false, sky: 'off', skyPower: 60, opening: 'split', openingTime: 0.9, askWho: true, focusStyle: 'frame', corners: 'usual', turn: 'rise',
+    screenOff: 'iris', castWakes: false, screenWake: 'any', dimAfter: 1, dimLevel: 70, saverAfter: 0, versionCheck: 'notify', incognito: false, sky: 'off', skyPower: 60, opening: 'split', openingTime: 0.9, askWho: true, focusStyle: 'frame', corners: 'usual', turn: 'rise',
     filterShorter: 0, filterLonger: 0, hideHome: [], hideSubs: [], hideSearch: [], hideChannel: [], hideLater: [], hideRelated: [], homeRows: [], hiddenRows: [],
-    hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown' };
+    hiddenChannels: [], hiddenChannelsInSubs: false, keywords: [], keywordsIn: ['titles', 'channels', 'rows'], shorts: 'shown', shortsOn: [], shortsLast: 'shown',
+    voiceOn: false, voiceAuto: false, voiceLively: true, voiceTo: 'ru', voiceVolume: 100, voiceDuck: 20, voiceSubtitles: false, voiceChime: false, voiceButton: false };
 
 /** Read once (they are read on every key) and updated by setPref. Only changed settings are stored, so a new
  * default still applies to the rest: the TV's (shared) and the account's own, or the TV store's whole while no account
  * has taken them */
 var kept: Prefs | null = null;
 /** Settings › Screens › Auto-hide's choices, in its order (ui/theme.ts setAutoHide) */
-export var AUTO_HIDE = ['sidebar', 'top', 'channels'];
+export var AUTO_HIDE = ['sidebar', 'top', 'channels', 'bar'];
 /** Settings › Screens › Clock's styles, in its order (ui/clock.ts draws them; 'off', past them, is none) */
 export var CLOCK_STYLES = ['date', 'normal', 'dial', 'flip', 'segment', 'pixel', 'day'];
 /** The song screen's styles (Settings › Screens › Song screen: player/song-screen.ts) */
@@ -820,7 +857,7 @@ export function prefs(): Prefs {
     }))) {
         delete stored.tvRows;
     }
-    ['homeContinue', 'homeNext', 'homeLater', 'homeNew', 'homeRowSubs', 'homeRowHome', 'homeRowLater', 'slides'].forEach(function (name) {
+    ['homeContinue', 'homeNext', 'homeLater', 'homeNew', 'homeRowSubs', 'homeRowHome', 'homeRowLater', 'slides', 'plainGlass', 'compactSidebar', 'fps30'].forEach(function (name) {
         if (typeof stored[name] !== 'boolean') {
             delete stored[name];
         }
@@ -867,8 +904,20 @@ export function prefs(): Prefs {
     if (BOOSTS.indexOf(stored.volumeBoost as number) < 0) {
         delete stored.volumeBoost;
     }
+    if ([0, 1, 2, 3].indexOf(stored.nightMode as number) < 0) {
+        delete stored.nightMode;
+    }
     if ([0, 1, 2, 3].indexOf(stored.bufferSize as number) < 0) {
         delete stored.bufferSize;
+    }
+    if (VOICE_LANGUAGES.map(function (c) { return c.value; }).indexOf(stored.voiceTo as string) < 0) {
+        delete stored.voiceTo;
+    }
+    if (VOLUMES.indexOf(stored.voiceVolume as number) < 0) {
+        delete stored.voiceVolume;
+    }
+    if (DUCKS.indexOf(stored.voiceDuck as number) < 0) {
+        delete stored.voiceDuck;
     }
     if (['tv', 'on', 'off'].indexOf(stored.frameRate as string) < 0) {
         delete stored.frameRate;
@@ -880,6 +929,12 @@ export function prefs(): Prefs {
     delete stored.playerButtons;
     if (!(stored.watchButtons instanceof Array)) {
         delete stored.watchButtons;
+    }
+    // The translate button (Yandex's voice-over) became one of the watch page's buttons: a list stored from before
+    // has it shown, as it always was, once (written back below; taken away there after, it stays away)
+    var voiceButton = stored.watchButtons instanceof Array && !stored.voiceButton;
+    if (voiceButton && (stored.watchButtons as string[]).indexOf('voice') < 0) {
+        stored.watchButtons = (stored.watchButtons as string[]).concat(['voice']);
     }
     // (a margin not offered: the default)
     if (MARGINS.indexOf(stored.autoHideLeft as number) < 0) {
@@ -932,6 +987,9 @@ export function prefs(): Prefs {
         read[name] = value !== undefined && value !== null && (value !== '' || EMPTY_KEPT[name]) ? value : defaultOf(name);
     }
     kept = read as unknown as Prefs;
+    if (voiceButton) {
+        setPrefs({ watchButtons: kept.watchButtons, voiceButton: true });
+    }
     return kept;
 }
 
@@ -974,6 +1032,10 @@ export function setPrefs(changes: Partial<Prefs>): void {
     if (changes.videoClock !== undefined && changes.videoClockBar === undefined) {
         // (when it shows is kept with it: without, it is read as the clock of before: prefs)
         changes.videoClockBar = prefs().videoClockBar;
+    }
+    if (changes.watchButtons !== undefined) {
+        // (a list written since the translate button is one of them: it is in there or taken away: prefs)
+        changes.voiceButton = true;
     }
     var mine = false;
     var tv = false;

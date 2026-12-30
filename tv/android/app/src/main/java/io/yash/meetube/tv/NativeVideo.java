@@ -33,7 +33,10 @@ import android.widget.FrameLayout;
 
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.ColorInfo;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
 import androidx.media3.common.Timeline;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
@@ -45,6 +48,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DecoderCounters;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.audio.AudioCapabilities;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider;
@@ -99,6 +103,8 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
     private static final long RETRY_MOST_MS = 3000;
     /** Cap on the sound card buffer: a new one is made on every seek and sound starts only once it is full (issue #36) */
     private static final int PCM_BUFFER_US = 150_000;
+    /** What the player's sound is to Android: a film's (what the output takes is asked for the same: playsSound) */
+    private static final AudioAttributes SOUND = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build();
     private static final SecureRandom RANDOM = new SecureRandom();
     /** A licence the page is asked for is waited for this long (ms): two requests to YouTube's licence service */
     private static final long LICENCE_MS = 20000;
@@ -195,8 +201,23 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
     /** When the player is to be made (uptime ms; 0: asked for already) */
     private long makeAt;
 
+    /** The layer of the app's window (null: none yet, or gone), for the voice-over's clock (Voice) */
+    private static volatile NativeVideo current;
+
+    /** The video loaded's clock, for the voice-over to follow (on the app's thread): position (ms), plays (1), rate
+     * (x1000); null where no video is loaded here (the web view's player plays, or nothing), or a live stream */
+    static long[] voiceClock() {
+        NativeVideo v = current;
+        ExoPlayer p = v != null ? v.player : null;
+        if (p == null || v.load == 0 || v.hls || v.live != null) {
+            return null;
+        }
+        return new long[] { p.getCurrentPosition(), p.isPlaying() ? 1 : 0, Math.round(p.getPlaybackParameters().speed * 1000) };
+    }
+
     @Override
     public void attach(WebView web) {
+        current = this;
         this.web = web;
         // As the page's own requests name the app (YouTube serves a client by it)
         agent = web.getSettings().getUserAgentString();
@@ -256,7 +277,8 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
     }
 
     /** The video let go (the page's stop): the layer gone, the web view opaque again; the decoders stay for the
-     * next video */
+     * next video, but after one in HDR: a TV whose video plane signals HDR by the decoder that feeds it (a TCL's
+     * MediaTek, 2026-12-28) stays in HDR, its picture mode for HDR with it, for as long as that decoder is kept */
     private void halt() {
         if (load == 0) {
             return;
@@ -264,8 +286,15 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
         load = 0;
         loading.held = false;
         main.removeCallbacks(report);
+        Format shown = player.getVideoFormat();
+        boolean hdr = shown != null && ColorInfo.isTransferHdr(shown.colorInfo);
         player.stop();
         player.clearMediaItems();
+        if (hdr && keeping) {
+            keeping = false;
+            decoder = null;
+            player.setForegroundMode(false);
+        }
         close();
         videos = audios = Collections.emptyList();
         back.setVisibility(View.GONE);
@@ -309,6 +338,9 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
     @Override
     public synchronized void destroy() {
         gone = true;
+        if (current == this) {
+            current = null;
+        }
         // (a call of the page's that comes after this, the web view not yet destroyed, finds no load: halt and
         // every call for the video loaded leave the released player alone; a load is not begun: begin)
         load = 0;
@@ -327,6 +359,24 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
                 }
             }
         }, "meetube-keys-release").start();
+    }
+
+    /** Whether the player plays Dolby Digital (ac-3) or Dolby Digital Plus (ec-3) in 5.1 here, as its renderer decides
+     * it: the sound output in use now (a receiver or TV on HDMI, as it says itself) takes it as it is, or the device
+     * has a decoder for it. Any thread */
+    static boolean playsSound(Context context, String codec) {
+        String type = codec.equals("ac-3") ? MimeTypes.AUDIO_AC3 : codec.equals("ec-3") ? MimeTypes.AUDIO_E_AC3 : null;
+        if (type == null) {
+            return false;
+        }
+        try {
+            return AudioCapabilities.getCapabilities(context, SOUND, null).isPassthroughPlaybackSupported(
+                    new Format.Builder().setSampleMimeType(type).setChannelCount(6).setSampleRate(48000).build(), SOUND)
+                    || !MediaCodecUtil.getDecoderInfos(type, false, false).isEmpty();
+        } catch (MediaCodecUtil.DecoderQueryException | RuntimeException e) {
+            // (not told: as a device that does not play it)
+            return false;
+        }
     }
 
     /** The player itself, on whichever thread comes first (the one of its own a moment after the app's start, or the
@@ -389,7 +439,7 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
         };
         back.addOnLayoutChangeListener(resized);
         web.addOnLayoutChangeListener(resized);
-        player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true);
+        player.setAudioAttributes(SOUND, true);
         player.setVideoSurfaceView(surface);
         // (on the app's thread, the player's: the equalizer goes onto its audio session)
         effects.session(player.getAudioSessionId());
@@ -1378,11 +1428,11 @@ public final class NativeVideo implements MainActivity.Extra, Ranged.Table {
             Loading.size(size);
         }
 
-        /** The equalizer (Effects: -1 off, -2 Bass boost, 0.. the TV's presets), spatial sound (0 off, 1 light, 2 wide) and
-         * the volume boost (%: 100 none) */
+        /** The equalizer (Effects: -1 off, -2 Bass boost, 0.. the TV's presets), spatial sound (0 off, 1 light, 2 wide),
+         * the volume boost (%: 100 none) and night mode (0 off, 1 low, 2 medium, 3 high) */
         @JavascriptInterface
-        public void effects(int equalizer, int spatial, int boost) {
-            effects.choose(equalizer, spatial, boost);
+        public void effects(int equalizer, int spatial, int boost, int night) {
+            effects.choose(equalizer, spatial, boost, night);
             new Thread(effects::apply, "meetube-effects").start();
         }
 

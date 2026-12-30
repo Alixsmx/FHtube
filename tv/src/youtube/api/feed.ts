@@ -81,7 +81,8 @@ export interface Video {
     list?: string[];
     repeat?: boolean;
     /** A Mix tile's list (its id, "RD…"): played, the mix's songs are its queue, each song's details asked with the
-     * list and bringing the twenty from it (player/list-queue.ts mixQueue) */
+     * list and bringing the twenty from it (player/list-queue.ts mixQueue). Or a song's own mix (songMix): what plays
+     * after it with Autoplay on, as in YouTube's app */
     mix?: string;
     /** Played from a playlist's page: the playlist (the player shows it: player/list-panel.ts, the watch page's row) */
     playlist?: PlaylistInfo;
@@ -106,6 +107,8 @@ export interface PlaylistInfo {
     videos: Video[];
     /** Its id ('' not known) */
     id?: string;
+    /** A song's own mix (player/list-queue.ts mixQueue): no place said, its heading alone */
+    unnumbered?: boolean;
     /** A list whose videos come without titles (a phone's queue: api/cast-list.ts): asks for the titles around video
      * id and puts them in (from: what asks instead, called only if they were not asked for yet); resolves true when
      * the videos changed (a new array) */
@@ -490,9 +493,44 @@ export function paramBytes(params: string | undefined): string {
     }
 }
 
-/** YouTube's results for query (cached, so a term typed again, e.g. after Delete, shows them at once) */
-export function search(query: string): Promise<Rows> {
-    return searches.getJson(query, function () { return askSearch(query); });
+/** What a search is narrowed to, in YouTube's own numbers (0: anything): the type (1 videos, 2 channels, 3 playlists,
+ * 4 movies, SHORTS_ONLY, LIVE_ONLY), the upload date (2 today, 3 this week, 4 this month, 5 this year), the duration
+ * (4 under 3 minutes, 5 from 3 to 20, 2 over 20) and the order (0 relevance, 3 popularity) */
+export interface SearchFilter {
+    type: number;
+    date: number;
+    duration: number;
+    sort: number;
+}
+
+export var SHORTS_ONLY = 9;
+/** (live is a field of its own to YouTube, not a type) */
+export var LIVE_ONLY = -1;
+
+/** A filter as a search's params (protobuf: the order, then the message of what it narrows to; '' none) */
+export function searchParams(f: SearchFilter): string {
+    var field = function (key: number, value: number): string {
+        return value > 0 ? String.fromCharCode(key, value) : '';
+    };
+    var narrowed = field(0x08, f.date) + field(0x10, f.type) + field(0x18, f.duration) + (f.type === LIVE_ONLY ? '\x40\x01' : '');
+    var bytes = field(0x08, f.sort) + (narrowed && '\x12' + String.fromCharCode(narrowed.length) + narrowed);
+    return bytes && encodeURIComponent(btoa(bytes));
+}
+
+/** A filtered search's rows less those YouTube adds without the filter ("... Minecraft", of any date and length): for
+ * Shorts only rows of Shorts, for a date or a duration the results' own row and rows of Shorts */
+export function fitting(rows: Rows, f: SearchFilter): Rows {
+    rows.shelves = rows.shelves.filter(function (s, i) {
+        return !!s.shorts || f.type !== SHORTS_ONLY && (!i || !f.date && !f.duration);
+    });
+    return rows;
+}
+
+/** YouTube's results for query (cached, so a term typed again, e.g. after Delete, shows them at once), narrowed by f */
+export function search(query: string, f?: SearchFilter): Promise<Rows> {
+    var params = f ? searchParams(f) : '';
+    var asked = searches.getJson(params + query, function () { return askSearch(query, params); });
+    return f && params ? asked.then(function (rows) { return fitting(rows, f); }) : asked;
 }
 
 /** The first video in rows live now from the ended stream's channel with its title (spaces, punctuation and emoji
@@ -513,13 +551,14 @@ export function liveNamed(rows: Rows, ended: Ended): Video | undefined {
 }
 
 /** Prefetches query's results (the focus rests on a suggestion or on Search) */
-export function searchAhead(query: string): void {
-    searches.aheadJson(query, function () { return askSearch(query).then(tapped); });
+export function searchAhead(query: string, f?: SearchFilter): void {
+    var params = f ? searchParams(f) : '';
+    searches.aheadJson(params + query, function () { return askSearch(query, params).then(tapped); });
 }
 
-/** query's results as JSON text (for the cache) */
-function askSearch(query: string): Promise<string> {
-    return offThreadJson(innertubeText('search', { query: query }), 'rows', rowsOf);
+/** query's results as JSON text (for the cache); params: its filter ('' none) */
+function askSearch(query: string, params: string): Promise<string> {
+    return offThreadJson(innertubeText('search', params ? { query: query, params: params } : { query: query }), 'rows', rowsOf);
 }
 
 /** The next part for a continuation token: a list's next tiles (one shelf) or a screen's next shelves. from: the
@@ -598,7 +637,8 @@ export function largestThumbnail(id: string): string {
     return 'https://i.ytimg.com/vi/' + id + '/maxresdefault.jpg';
 }
 
-/** Where video id is in a playlist, as "3 / 100" (its place alone when the count is not said; '' not in it) */
+/** Where video id is in a playlist, as "3 / 100" (its place alone when the count is not said; '' not in it, or
+ * unnumbered) */
 export function placeIn(list: PlaylistInfo, id: string): string {
     var at = -1;
     for (var i = 0; i < list.videos.length && at < 0; i++) {
@@ -606,7 +646,7 @@ export function placeIn(list: PlaylistInfo, id: string): string {
             at = i;
         }
     }
-    return at < 0 ? '' : list.count ? at + 1 + ' / ' + list.count : String(at + 1);
+    return at < 0 || list.unnumbered ? '' : list.count ? at + 1 + ' / ' + list.count : String(at + 1);
 }
 
 /** The picture to use when thumbnail(id) is missing (some videos lack the 640 px one; '' none) */
@@ -1049,6 +1089,13 @@ function tileVideo(key: string, x: any): Video | null {
     }
 }
 
+/** A song's own mix ('' not a song): "RD" and the song's id, which YouTube names on the tiles of songs alone, on every
+ * screen and among the related videos (seen 2026-12-29) */
+function songMix(id: string, watch: any): string {
+    var mix = 'RD' + id;
+    return get(watch, 'playlistId') === mix ? mix : '';
+}
+
 /** Parses a tileRenderer (Subscriptions, Home, Library, pages) */
 function fromTile(tile: any): Video | null {
     var header = get(tile, 'header', 'tileHeaderRenderer');
@@ -1171,7 +1218,13 @@ function fromTile(tile: any): Video | null {
     if (watched) {
         video.progress = watched / 100;
     }
-    var start = +get(tile, 'onSelectCommand', 'watchEndpoint', 'startTimeSeconds');
+    // (in some rows, as Home's new music, one of a commandExecutorCommand's commands)
+    var watch = first(tile.onSelectCommand, 'watchEndpoint');
+    var mix = songMix(id, watch);
+    if (mix) {
+        video.mix = mix;
+    }
+    var start = +get(watch, 'startTimeSeconds');
     if (start > 0) {
         video.start = start;
     }
@@ -1275,6 +1328,8 @@ function fromLockup(lockup: any): Video | null {
         }
         // The mix's own picture, not its first video's
         found.image = picture(get(thumb, 'image'));
+    } else if (songMix(found.id, watch)) {
+        found.mix = songMix(found.id, watch);
     }
     if (press) {
         found.menu = menuOf(press);

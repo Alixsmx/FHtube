@@ -185,7 +185,7 @@
     <string name="meetune_spatial_cinema">Rạp chiếu phim</string>
     <string name="meetune_spatial_cinema_summary">Rộng và thoáng nhất, với âm trầm sâu hơn</string>
     <string name="meetune_spatial_wide">Rộng</string>
-    <string name="meetune_spatial_wide_summary">Trong trẻo và thoáng rộng, tách kênh stereo nhẹ kết hợp trộn âm chéo (crossfeed)</string>
+    <string name="meetune_spatial_wide_summary">Trong trẻo và thoáng rộng, tách kênh stereo</string>
     <string name="meetune_head_tracking">Theo dõi chuyển động đầu</string>
     <string name="meetune_head_tracking_summary">Âm thanh giữ nguyên vị trí khi bạn xoay đầu, trên các tai nghe có hỗ trợ tính năng này. Áp dụng từ bài tiếp theo</string>
     <string name="meetune_head_tracking_summary_none">Cần Âm thanh không gian của điện thoại: hãy đeo tai nghe có hỗ trợ và bật tính năng này trong phần cài đặt Bluetooth của tai nghe</string>
@@ -438,4 +438,13 @@
     <string name="meetune_remove_cards_ask">Xóa %1$d mục khỏi thư viện? Danh sách phát do bạn tạo sẽ bị xóa vĩnh viễn.</string>
     <string name="meetune_swipe_anywhere">Vuốt xuống ở bất kỳ đâu để thu nhỏ</string>
     <string name="meetune_swipe_anywhere_summary">Vuốt xuống từ bất kỳ phần nào của trình phát để thu nhỏ. Khi tắt, chỉ vuốt từ phía trên mới thu nhỏ</string>
+    <string name="meetune_enhance">Cải thiện âm thanh</string>
+    <string name="meetune_enhanced">Âm thanh đã cải thiện</string>
+    <string name="meetune_enhance_summary">Tự điều chỉnh theo từng bài hát: nhẹ nhàng nâng âm cao bị đục và âm trầm yếu, làm dịu âm chói hoặc ù. Bài hát vốn đã cân bằng gần như không thay đổi</string>
+    <string name="meetune_car_playlists_first">Danh sách phát của bạn lên đầu</string>
+    <string name="meetune_car_playlists_first_summary">Trong Thư viện trên ô tô, danh sách phát của bạn đứng trước nhạc đã thích, nội dung tải xuống và các ô cố định khác.</string>
+    <string name="meetune_skip_silence">Bỏ qua khoảng lặng</string>
+    <string name="meetune_skip_silence_summary">Bỏ qua những đoạn im lặng trong bài hát</string>
+    <string name="meetune_play_closed">Tiếp tục phát khi đóng ứng dụng</string>
+    <string name="meetune_play_closed_summary">Bài hát và danh sách chờ vẫn phát tiếp khi bạn xóa FHTube khỏi ứng dụng gần đây. Khi tắt, nhạc dừng cùng ứng dụng</string>
 </resources>

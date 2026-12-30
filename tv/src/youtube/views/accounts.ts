@@ -11,6 +11,7 @@ import { h, LAYOUT_WIDTH, setShown, setSrc, setText, toggleClass, translate } fr
 import { tr } from '../core/i18n.js';
 import { View } from '../core/view.js';
 import { keptProfiles, Profile, profiles } from '../api/accounts.js';
+import { hasPin } from '../api/pins.js';
 import { guestChosen } from '../api/youtube.js';
 import { icon, setIconIn } from '../ui/icons.js';
 import { Pills } from '../ui/pills.js';
@@ -114,7 +115,7 @@ export class AccountsView implements View {
      * where it was chosen) */
     private draw(list: Profile[], guest: boolean): void {
         var self = this;
-        var drawn = list.map(function (p) { return [p.key, p.name, p.picture, p.handle].join('|'); }).join(';') + (guest ? ';guest' : '');
+        var drawn = list.map(function (p) { return [p.key, p.name, p.picture, p.handle, hasPin(p.key)].join('|'); }).join(';') + (guest ? ';guest' : '');
         if (drawn === this.drawn) {
             return;
         }
@@ -133,7 +134,10 @@ export class AccountsView implements View {
             } else {
                 setText(picture, (p.name || '?').charAt(0).toUpperCase());
             }
-            el.appendChild(h('div', 'by-who-name', p.name));
+            var name = el.appendChild(h('div', 'by-who-name', p.name)) as HTMLElement;
+            if (hasPin(p.key)) {
+                name.insertBefore(icon('lock', 'by-who-lock'), name.firstChild);
+            }
             el.appendChild(h('div', 'by-who-handle', p.handle));
             self.row.appendChild(self.pills.add(el, function () { self.pick(p); }));
         });

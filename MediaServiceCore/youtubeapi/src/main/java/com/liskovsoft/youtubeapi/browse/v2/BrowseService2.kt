@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.browse.v2
 
+import com.liskovsoft.youtubeapi.app.ProfileScope
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
 import com.liskovsoft.youtubeapi.browse.v2.gen.*
@@ -333,7 +334,7 @@ internal open class BrowseService2 {
         val result = mBrowseApi.getBrowseResultTV(BrowseApiHelper.getMyPlaylistQuery(options.clientTV))
 
         return RetrofitHelper.get(result)?.let {
-            BrowseMediaGroupTV(it, options)
+            withAllPages(BrowseMediaGroupTV(it, options))
         }
 
         //return RetrofitHelper.get(result)?.let {
@@ -667,12 +668,13 @@ internal open class BrowseService2 {
             val spare = mSparePage
             mSparePage = null
             if (spare != null && System.currentTimeMillis() - mSpareAt < 10_000) {
+                mSpareGiven?.invoke()
                 return spare
             }
         } else if (mHomeChips != null) {
             return null // Home's load, which this waited for, brought them
         }
-        val page = fetchHomeWeb()
+        val page = fetchHomeWeb(forChips)
         if (forChips) {
             mSparePage = page
             mSpareAt = System.currentTimeMillis()
@@ -680,7 +682,7 @@ internal open class BrowseService2 {
         return page
     }
 
-    private fun fetchHomeWeb(): Pair<List<MediaGroup?>?, String?>? {
+    private fun fetchHomeWeb(forChips: Boolean): Pair<List<MediaGroup?>?, String?>? {
         val result = webBrowse(JSONObject().put("browseId", "FEwhat_to_watch"), BrowseResult::class.java) ?: return null
         mInChips = false
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
@@ -693,8 +695,8 @@ internal open class BrowseService2 {
         mChipQueue = ConcurrentLinkedQueue(mHomeChips?.mapNotNull { it?.nextPageKey } ?: emptyList())
         // #646: a first page with no videos (empty, or only Mixes) goes on to the chips instead of
         // leaving Home empty with its chips showing.
-        return webHomePage(result.getItems(), result.getSections(), result.getContinuationToken())
-            ?: nextChipToken()?.let { continueHomeWeb(it) }
+        return webHomePage(result.getItems(), result.getSections(), result.getContinuationToken(), forChips)
+            ?: if (forChips) null else nextChipToken()?.let { continueHomeWeb(it) }
     }
 
     /**
@@ -773,7 +775,7 @@ internal open class BrowseService2 {
         items?.forEach { item -> item?.lockupViewModel?.getAuthorAvatar()?.let { sink.onAvatar(item.getChannelId(), it.first, it.second) } }
     }
 
-    private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, pageNext: String?): Pair<List<MediaGroup?>?, String?>? {
+    private fun webHomePage(items: List<ItemWrapper?>?, sections: List<RichSectionRenderer?>?, pageNext: String?, forChips: Boolean = false): Pair<List<MediaGroup?>?, String?>? {
         val options = MediaGroupOptions.create(MediaGroup.TYPE_HOME)
         // The web feed fills up with "Mix - ..." radio tiles (RD playlists), far more than the
         // YouTube app's Home shows; they stay one tap away under YouTube's own Mixes chip.
@@ -784,9 +786,15 @@ internal open class BrowseService2 {
         groups.removeAll { it == null || it.isEmpty }
         android.util.Log.d("NetPath", "web-home page items=${items?.size ?: 0} mixes=${(items?.size ?: 0) - (videos?.size ?: 0)} sections=${sections?.size ?: 0} next=${pageNext != null} chips=$mInChips")
         if (groups.isEmpty()) return null
-        videos?.forEach { item -> item?.getVideoId()?.let { mHomeSeen.add(it) } }
         // A refresh or the next open goes on from here (#603). Never from a chip: they stayed in its one topic.
-        BrowseServiceGates.webHomeNext = if (mInChips) FRESH_HOME else pageNext ?: FRESH_HOME
+        val goOnFrom = if (mInChips) FRESH_HOME else pageNext ?: FRESH_HOME
+        val given = {
+            videos?.forEach { item -> item?.getVideoId()?.let { mHomeSeen.add(it) } }
+            BrowseServiceGates.webHomeNext = goOnFrom
+        }
+        // MEETUBE(#701): a page loaded only for its chips counts once Home shows it. A Home resumed
+        // further on lost its place to that first page, and never got its new videos.
+        if (forChips) mSpareGiven = given else given()
         val next = if (mInChips) {
             pageNext?.let { mChipQueue.add(it) }
             nextChipToken()
@@ -801,8 +809,10 @@ internal open class BrowseService2 {
      * so Home stayed the signed-in feed. Web Home only goes with a main account. A brand account
      * (page id) gets the TV feed: the web session speaks as its owner, only the TV one as the brand.
      */
-    private fun useWebHome() = BrowseServiceGates.webHome && YouTubeSignInService.instance().isSigned() &&
-            (YouTubeSignInService.instance().selectedAccount as? com.liskovsoft.googlecommon.service.oauth.YouTubeAccount)?.pageIdToken == null
+    protected open fun useWebHome() = BrowseServiceGates.webHome && WebSession.isMainAccount() && signs(MediaGroup.TYPE_HOME)
+
+    /** MEETUBE(profiles): a further profile on an account has a Home of its own, asked for without the account. */
+    private fun signs(groupType: Int) = !(ProfileScope.sOwnFeed && groupType == MediaGroup.TYPE_HOME)
 
     @Volatile
     private var mHomeChips: List<MediaGroup?>? = null
@@ -810,6 +820,7 @@ internal open class BrowseService2 {
     @Volatile
     private var mSparePage: Pair<List<MediaGroup?>?, String?>? = null
     private var mSpareAt = 0L
+    private var mSpareGiven: (() -> Unit)? = null
     @Volatile
     private var mWatchingAccounts = false
 
@@ -828,7 +839,7 @@ internal open class BrowseService2 {
         BrowseServiceGates.webHomeResume = null
     }
 
-    private fun <T> webBrowse(body: JSONObject, type: Class<T>): T? {
+    protected open fun <T> webBrowse(body: JSONObject, type: Class<T>): T? {
         if (!WebSession.isSignedIn()) {
             return null
         }
@@ -849,7 +860,7 @@ internal open class BrowseService2 {
         val continuationResult =
             mBrowseApi.getContinuationResultTV(BrowseApiHelper.getContinuationQuery(options.clientTV, nextPageKey))
 
-        return RetrofitHelper.get(continuationResult)?.let {
+        return RetrofitHelper.get(continuationResult, signs(groupType))?.let {
             val result = mutableListOf<MediaGroup?>()
             it.getShelves()?.forEach { if (it != null) addOrMerge(result, ShelfSectionMediaGroup(it, options)) }
             Pair(result, it.getContinuationToken())
@@ -890,7 +901,31 @@ internal open class BrowseService2 {
         }
     }
 
-    private fun continueGroupTV(group: MediaGroup?, continueIfNeeded: Boolean = false): MediaGroup? {
+    /**
+     * MEETUBE: the account's playlists, whole. The list was read as its first page only wherever nothing scrolls
+     * (the auto-download picker, removing a playlist) or the phone's own playlists are merged in (the Playlists
+     * section). A page that fails keeps what came before it, and its key for the next scroll. YouTube never says
+     * where the list ends: past it, the same page comes again under a new key.
+     */
+    internal fun withAllPages(group: BaseMediaGroup): MediaGroup {
+        val items = (group.mediaItems ?: emptyList()).toMutableList()
+        val seen = items.mapTo(mutableSetOf()) { it?.channelId ?: it?.playlistId }
+        var nextKey = group.nextPageKey
+        var page: MediaGroup = group
+        for (i in 0 until 30) { // a list that never ends must not hold the section forever
+            page = runCatching { continueGroupTV(page) }.getOrNull() ?: break
+            val added = page.mediaItems?.filter { seen.add(it?.channelId ?: it?.playlistId) }
+                ?: emptyList()
+            items.addAll(added)
+            nextKey = if (added.isEmpty()) null else page.nextPageKey
+            if (nextKey == null) break
+        }
+        group.setMediaItems(items)
+        group.setNextPageKey(nextKey)
+        return group
+    }
+
+    protected open fun continueGroupTV(group: MediaGroup?, continueIfNeeded: Boolean = false): MediaGroup? {
         if (group?.nextPageKey == null) {
             return null
         }
@@ -899,7 +934,7 @@ internal open class BrowseService2 {
         val continuationResult =
             mBrowseApi.getContinuationResultTV(BrowseApiHelper.getContinuationQuery(options.clientTV, group.nextPageKey))
 
-        return RetrofitHelper.get(continuationResult)?.let {
+        return RetrofitHelper.get(continuationResult, signs(group.type))?.let {
             // Prepare to move LIVE items to the top. Multiple results should be combined first.
             val (overrideItems, overrideKey) = if (continueIfNeeded) continueIfNeededTV(it.getItems(), it.getContinuationToken(), options) else Pair(null, null)
 
@@ -931,7 +966,7 @@ internal open class BrowseService2 {
         val gridOptions = MediaGroupOptions.create(gridType)
         val browseResult = mBrowseApi.getBrowseResultTV(query(rowsOptions.clientTV))
 
-        return RetrofitHelper.get(browseResult)?.let {
+        return RetrofitHelper.get(browseResult, signs(sectionType))?.let {
             val result = mutableListOf<MediaGroup?>()
             it.getShelves()?.forEach { if (it != null) addOrMerge(result, ShelfSectionMediaGroup(it, rowsOptions)) }
 

@@ -892,4 +892,20 @@
     <string name="mobile_settings_choose_account_desc">Po animacji lista kont, zamiast od razu ostatnie konto</string>
     <string name="mobile_accounts_hold">Przytrzymaj konto, aby je wylogować</string>
     <string name="mobile_settings_split_time">Czas rozsuwania FH</string>
+    <string name="mobile_menu_customize">Dostosuj menu</string>
+    <string name="mobile_settings_gesture_fullscreen">Przesuń, aby włączyć pełny ekran</string>
+    <string name="mobile_settings_gesture_fullscreen_summary">W górę na filmie, aby włączyć, w dół na środku, aby wyjść</string>
+    <string name="mobile_download_waiting_title">Pobieranie chwilowo wstrzymane</string>
+    <string name="mobile_download_waiting_text">Pozostało do pobrania: %1$d. Reszta pobierze się sama.</string>
+    <string name="mobile_download_again">Pobierz ponownie</string>
+    <string name="mobile_download_keep_both">Zachowaj oba</string>
+    <string name="mobile_download_keep_both_description">Nowy plik zostanie zapisany obok starego</string>
+    <string name="mobile_download_replace">Zastąp</string>
+    <string name="mobile_download_replace_description">Stary plik zostanie usunięty, gdy nowy się pobierze</string>
+    <string name="mobile_live_chat_copy_name">Kopiuj nazwę</string>
+    <string name="mobile_live_chat_action_failed">Nie udało się tego zrobić. Spróbuj ponownie.</string>
+    <string name="mobile_settings_gesture_hold_mode">Tryb prędkości podczas przytrzymania</string>
+    <string name="mobile_settings_gesture_hold_mode_summary">Przesuń w lewo lub w prawo podczas przytrzymania, aby zmienić prędkość. Wyłączone: samo 2x</string>
+    <string name="mobile_player_speed_mode">Tryb prędkości</string>
+    <string name="mobile_player_speed_mode_title">PRĘDKOŚĆ %1$s×</string>
 </resources>

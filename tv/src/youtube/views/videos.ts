@@ -320,6 +320,11 @@ export class FeedHost {
         this.feed.cover(covered);
     }
 
+    /** Its rows are scrolled past their first (the compact sidebar's button goes up: main.ts drawPageClass) */
+    deep(): boolean {
+        return this.feed.deep();
+    }
+
     renewIfOld(): void {
         this.feed.renewIfOld();
     }
@@ -632,8 +637,8 @@ export class FeedView implements View {
         };
         this.el = h('div', 'bd-page');
         setShown(this.el, false);
-        // (before the stack, whose reach it sets: rowsTop; only with the bar there is to hide)
-        this.barHides = !!opts.barHides && !!opts.onSearch;
+        // (before the stack, whose reach it sets: rowsTop; also where the bar is never shown: main.ts feedOptions)
+        this.barHides = !!opts.barHides;
         this.barRides = this.barHides && !!opts.barScrolls;
         this.stack = this.newStack(false);
         this.heading = h('div', 'by-heading');
@@ -1007,6 +1012,11 @@ export class FeedView implements View {
                 this.toldBar(focused && this.at === 'bar');
             }
         }
+    }
+
+    /** Its rows are scrolled past their first (Screen.deep); a list's lines keep their place beside its header */
+    deep(): boolean {
+        return this.at === 'rows' && this.stack.index > 0 && !this.list;
     }
 
     /** Tells opts.onScrolled whether the riding bar is up out of sight (opts.barScrolls), where that changed */

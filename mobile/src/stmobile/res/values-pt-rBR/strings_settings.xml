@@ -692,8 +692,7 @@
     <string name="mobile_settings_seek_preview_quality_default">Padrão</string>
     <string name="mobile_settings_seek_preview_quality_same">Igual ao vídeo</string>
     <string name="mobile_settings_background_play">Reprodução em segundo plano</string>
-    <string name="mobile_settings_background_play_summary">O som continua quando você sai do FHTube, bloqueia a tela ou o remove dos Recentes. Desligado, o vídeo pausa (as músicas do FHTune continuam)</string>
-    <string name="mobile_settings_smart_offline">Smart Offline</string>
+    <string name="mobile_settings_background_play_summary">O som continua quando você sai do FHTube ou bloqueia a tela, e para quando você o remove dos Recentes. Desligado, o vídeo pausa (as músicas do FHTune continuam)</string>    <string name="mobile_settings_smart_offline">Smart Offline</string>
     <string name="mobile_settings_on">Ativado</string>
     <string name="mobile_settings_smart_offline_summary">Salva no Wi-Fi um lote do seu Início, Shorts, inscrições ou playlists para assistir sem conexão. O próximo lote só vem depois que você assistir ou apagar todos os vídeos deste.</string>
     <string name="mobile_settings_smart_batch">Este lote</string>
@@ -753,9 +752,7 @@
     <string name="mobile_settings_shorts_side_left">Esquerda (canhotos)</string>
     <string name="mobile_settings_shorts_side_gap">Espaço entre os botões</string>
     <string name="mobile_settings_player_menu">Menu do player</string>
-    <string name="mobile_settings_player_menu_summary">Quais opções o menu da engrenagem mostra, em vídeos e em Shorts</string>
-    <string name="mobile_settings_player_menu_note">Desative o que você não usa no menu da engrenagem. Mais sempre fica, e cada opção só aparece onde se aplica.</string>
-    <string name="mobile_feed_new_uploads">Vídeos novos: %d</string>
+    <string name="mobile_settings_player_menu_summary">Quais opções ficam no menu da engrenagem, em Mais ou ocultas, em vídeos e em Shorts</string>    <string name="mobile_settings_player_menu_note">Escolha onde fica cada opção: no menu da engrenagem, em Mais ou oculta. Cada opção só aparece onde se aplica.</string>    <string name="mobile_feed_new_uploads">Vídeos novos: %d</string>
     <string name="mobile_settings_romanized_lyrics">Letras romanizadas</string>
     <string name="mobile_settings_romanized_lyrics_summary">Abaixo de cada linha em tâmil, hindi, coreano e outras escritas, as mesmas palavras em letras latinas</string>
     <string name="mobile_settings_info_place">Arraste as informações para o lugar delas na tela</string>
@@ -781,8 +778,7 @@
 
     <!-- issue #740 -->
     <string name="mobile_settings_renderer">Renderizador de vídeo</string>
-    <string name="mobile_settings_renderer_auto_desc">A melhor opção para cada vídeo: SurfaceView para HDR e altas taxas de quadros, TextureView para o resto</string>
-    <string name="mobile_settings_renderer_texture_desc">Sempre TextureView. Mais fluido com as animações e o vidro do player; vídeos HDR perdem o visual HDR</string>
+    <string name="mobile_settings_renderer_auto_desc">A melhor opção para cada vídeo: SurfaceView para HDR, 4K e altas taxas de quadros, TextureView para o resto</string>    <string name="mobile_settings_renderer_texture_desc">Sempre TextureView. Mais fluido com as animações e o vidro do player; vídeos HDR perdem o visual HDR</string>
     <string name="mobile_settings_renderer_surface_desc">Sempre SurfaceView. Mais leve para o celular e mantém o HDR; Shorts e o miniplayer continuam no TextureView</string>
     <string name="mobile_settings_solid">Desativar transparência</string>
     <string name="mobile_settings_solid_summary">Barras, botões, menus e painéis em cores sólidas, sem nada aparecendo por trás. Funciona com ou sem o OG Mode</string>
@@ -797,4 +793,12 @@
     <string name="mobile_settings_links_some">Ativado para %1$d de %2$d endereços. Toque para adicionar o restante</string>
     <string name="mobile_settings_links_off">Desativado. Toque e adicione todos os endereços. Se o app do YouTube ainda abrir os links, desative também os links compatíveis dele</string>
     <string name="mobile_settings_links_choose">Escolha nas configurações do Android se os links do YouTube de outros apps abrem aqui</string>
+    <string name="mobile_settings_caption_lines">Linhas de legenda</string>
+    <string name="mobile_settings_caption_lines_auto">Como estão no vídeo. Com um número, as linhas se acumulam até ele e recomeçam</string>
+    <string name="mobile_settings_caption_always">Sempre mostrar legendas no meu idioma</string>
+    <string name="mobile_settings_caption_always_summary">Escolha antes um idioma das legendas. Elas aparecem sozinhas e, se o vídeo não tiver esse idioma, o Google traduz as legendas dele. Vídeos sem legendas continuam sem</string>
+    <string name="mobile_settings_caption_cycle">Segundo idioma do botão CC</string>
+    <string name="mobile_settings_pin_chips">Fixar os filtros de A seguir</string>
+    <string name="mobile_settings_pin_chips_summary">Os filtros de A seguir ficam logo abaixo do player enquanto você rola a página</string>
+    <string name="mobile_settings_player_menu_main">Menu principal</string>
 </resources>

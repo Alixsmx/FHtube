@@ -23,10 +23,11 @@ import { atLoad, h, onFontsLoaded, setClass, setShown, setSrc, setText, toggleCl
 import { tr } from '../core/i18n.js';
 import { KEY, KeyHandler, KEYS_GAP } from '../core/keys.js';
 import { takesPointer } from '../core/pointer.js';
+import { timeOfDay, twelveHour } from '../core/time.js';
 import { Clock } from '../ui/clock.js';
 import { icon, railIcon, setIcon } from '../ui/icons.js';
 import { drawLogo } from '../ui/logo.js';
-import { lookTried, metrics, onRailLook, setRailWidth } from '../ui/theme.js';
+import { lookTried, metrics, onRailLook, setNowWidth, setRailWidth, sideCompact } from '../ui/theme.js';
 import type { PillsEdit } from './pills-edit.js';
 
 /** The focused section shows after the focus rests this long (drawing one takes the TV ~300 ms, which delays the
@@ -130,6 +131,14 @@ export class Rail implements KeyHandler {
     private focused = false;
     /** Shown open without the focus (Settings › Theme › Text size's Sidebar tab: its names at the size tried) */
     private shownOpen = false;
+    /** Compact sidebar (Settings › Screens): the button with the section shown, its icon and name, and for which entry it
+     * is drawn; the open panel's head: the account's name and the time */
+    private now: HTMLElement;
+    private nowIcon: HTMLElement;
+    private nowLabel: HTMLElement;
+    private nowFor = '';
+    private who: HTMLElement;
+    private time: HTMLElement;
     /** What the entries are drawn in, and how many of them are the app's (one's own come after: setPins) */
     private slide: HTMLElement;
     private fixed = 0;
@@ -171,6 +180,9 @@ export class Rail implements KeyHandler {
         slide.appendChild(h('div', 'by-rail-shade'));
         this.logo = h('div', 'by-rail-logo');
         slide.appendChild(this.logo);
+        var head = slide.appendChild(h('div', 'by-rail-head')) as HTMLElement;
+        this.time = head.appendChild(h('div', 'by-rail-time')) as HTMLElement;
+        this.who = head.appendChild(h('div', 'by-rail-who')) as HTMLElement;
         this.line = slide.appendChild(h('div', 'by-rail-divider')) as HTMLElement;
         this.slide = slide;
         this.fixed = items.length;
@@ -191,6 +203,12 @@ export class Rail implements KeyHandler {
         this.clockFace = new Clock(this.clock, 'by-clock');
         setShown(this.clock, false);
         this.el.appendChild(this.clock);
+        // (after the clock: with the search bar and the clock hidden, it shows when the clock does: app.css)
+        this.now = this.el.appendChild(h('div', 'by-rail-now')) as HTMLElement;
+        var pill = this.now.appendChild(h('div', 'by-rail-now-pill')) as HTMLElement;
+        this.nowIcon = pill.appendChild(h('div', 'by-rail-icon')) as HTMLElement;
+        this.nowLabel = pill.appendChild(h('div', 'by-rail-now-label')) as HTMLElement;
+        this.pointToOpen(this.now);
         // The chosen logo (Settings › Theme › Logo), drawn anew when another is chosen (the account's picture round),
         // marked with the rest
         var self = this;
@@ -258,8 +276,9 @@ export class Rail implements KeyHandler {
 
     /** The entries in the viewer's order (ids, 'divider' the line; empty: the app's; one no longer known left out, one
      * missing put back after the entry it follows in the app's order) with those hidden (all of the order's hidden:
-     * all shown) */
-    arrange(order: string[], hidden: string[]): void {
+     * all shown). barGone: no search bar on the screens, so Search shows here */
+    arrange(order: string[], hidden: string[], barGone?: boolean): void {
+        this.barGone = !!barGone;
         // (another account's: edit mode left, its changes dropped)
         this.editing = null;
         var all = this.defaultOrder();
@@ -292,10 +311,17 @@ export class Rail implements KeyHandler {
         this.fitSoon();
     }
 
+    private barGone = false;
+
+    /** The entry starts hidden (RailItem.later): Search not where the screens have no search bar */
+    private startsHidden(n: number): boolean {
+        return !!this.items[n].later && !(this.barGone && this.items[n].id === 'search');
+    }
+
     /** The entries that start hidden (RailItem.later) hidden, but those in order (the viewer's: shown there once) */
     private hideLater(order: string[]): void {
         for (var i = 0; i < this.items.length; i++) {
-            if (this.items[i].later && order.indexOf(this.items[i].id) < 0) {
+            if (this.startsHidden(i) && order.indexOf(this.items[i].id) < 0) {
                 this.hidden[i] = true;
             }
         }
@@ -363,6 +389,37 @@ export class Rail implements KeyHandler {
             return;
         }
         setRailWidth(label.offsetLeft + widest + icon.offsetLeft, first.offsetLeft);
+        this.measureNow();
+    }
+
+    /** The compact sidebar's button drawn for the section shown (one with no entry: the first's), where that changed */
+    private drawNow(): void {
+        var n = this.selected >= 0 ? this.selected : this.home();
+        var item = this.items[n];
+        if (!item || this.nowFor === n + item.label) {
+            return;
+        }
+        this.nowFor = n + item.label;
+        var drawn = railIcon(item.icon, item.label, n + 1, 'by-rail-icon');
+        this.nowIcon.parentNode!.replaceChild(drawn, this.nowIcon);
+        this.nowIcon = drawn;
+        setText(this.nowLabel, item.label);
+        if (document.readyState === 'complete') {
+            this.measureNow();
+        }
+    }
+
+    /** How wide the compact sidebar's button is, for what stands beside it (not laid out: as it was) */
+    private measureNow(): void {
+        var width = sideCompact() ? this.now.offsetWidth : 0;
+        if (width) {
+            setNowWidth(width);
+        }
+    }
+
+    /** The account's name, over the compact sidebar's entries */
+    setWho(name: string): void {
+        setText(this.who, name);
     }
 
     /** fit once things rest (FIT_MS). While the page loads (the app's start: the entries placed, a name kept from
@@ -391,6 +448,7 @@ export class Rail implements KeyHandler {
             if (this.items[i].id === id) {
                 this.items[i].label = label;
                 setText(this.els[i].querySelector('.by-rail-label') as HTMLElement, label);
+                this.drawNow();
                 this.fitSoon();
             }
         }
@@ -435,6 +493,7 @@ export class Rail implements KeyHandler {
             this.clockFace.draw(style, hours, minutes);
         }
         setShown(this.clock, style !== 'off');
+        setText(this.time, style === 'off' ? '' : timeOfDay(hours, minutes, twelveHour()));
     }
 
     /** With the search bar and the clock hidden (Settings › Screens › Auto-hide), the clock shows while the search bar
@@ -588,6 +647,7 @@ export class Rail implements KeyHandler {
         if (this.at >= 0 && this.at !== this.selected) {
             this.stayed = false;
             this.selected = this.at;
+            this.drawNow();
             this.onSelect(this.items[this.at].id, rested);
             this.mark();
         }
@@ -978,9 +1038,9 @@ export class Rail implements KeyHandler {
         this.editing = null;
         // (an entry that starts hidden and is still hidden is written in neither: it stays as it comes, hidden; shown, it
         // is in the order stored, which says so)
-        var written = function (n: number): boolean { return n < 0 || !self.items[n].later || !self.hidden[n]; };
+        var written = function (n: number): boolean { return n < 0 || !self.startsHidden(n) || !self.hidden[n]; };
         var kept = this.order.filter(written);
-        var plain = kept.join() === this.defaultOrder().filter(written).join() && this.items.every(function (item, i) { return !item.later || !!self.hidden[i]; });
+        var plain = kept.join() === this.defaultOrder().filter(written).join() && this.items.every(function (item, i) { return !item.later || !!self.hidden[i] === self.startsHidden(i); });
         var order = plain ? [] : kept.map(function (n) { return self.idOf(n); });
         var hidden = kept.concat(this.bottoms).filter(function (n) { return self.hidden[n]; }).map(function (n) { return self.idOf(n); });
         this.place();
@@ -1024,6 +1084,7 @@ export class Rail implements KeyHandler {
         if (e && this.rows.length) {
             this.scrollEdit();
         }
+        this.drawNow();
         // (covered: its own class, the open or closed one's untouched; no string made at a key otherwise)
         setClass(this.el, this.covered ? 'by-rail by-rail--covered' : this.focused ? (e ? 'by-rail by-rail--open by-rail--edit' : 'by-rail by-rail--open') :
             this.shownOpen ? 'by-rail by-rail--open' : 'by-rail');

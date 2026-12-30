@@ -1,5 +1,16 @@
 # Zmiany w FHTube
 
+## 1.8.0
+
+- **Profile na telefonie:** każdy w domu ma własną stronę główną, historię i ustawienia na jednym koncie. Do wyboru Zwykły, Dzieci, Uczeń i Incognito, także z PIN-em. Ustawienia > Profile
+- **Kolory wideo:** 16 stylów, na przykład Kino, Anime i Noir, albo własna jasność, kontrast, nasycenie i ciepło
+- **Tryb prędkości:** przesuń palcem po filmie, aby zmienić jego szybkość
+- **Napisy po swojemu:** zawsze w Twoim języku, z tłumaczeniem i wybraną liczbą wierszy
+- **FHTune gra dalej:** muzyka nie milknie po zamknięciu aplikacji, a do tego ulepszanie dźwięku, pomijanie ciszy i lepsze karaoke
+- **Własny dolny pasek i krótsze menu odtwarzacza:** sam wybierasz, co w nich jest
+- **Telewizor:** wygaszacz z filmami i zegarem, PIN do konta, tryb nocny dźwięku, filtry wyszukiwania, mały pasek boczny i nowe rzędy na ekranie telewizora
+- **Poprawki:** napisy nie znikają, transmisje nie stają przy słabym internecie, playlisty zapisują się na YouTube, a status Discord znów działa
+
 ## 1.7.1
 
 - **Powiadomienia co minutę na telefonie:** nowe filmy z subskrypcji i nowe wersje FHTube są sprawdzane co minutę, także po zamknięciu aplikacji. Wcześniej filmy sprawdzały się co godzinę

@@ -1085,8 +1085,7 @@
     <string name="mobile_settings_seek_preview_quality_default">Default</string>
     <string name="mobile_settings_seek_preview_quality_same">Same as video</string>
     <string name="mobile_settings_background_play">Background play</string>
-    <string name="mobile_settings_background_play_summary">The sound keeps playing when you leave FHTube, lock the screen or swipe it away. Off, the video pauses instead (FHTune songs still play)</string>
-    <string name="mobile_offline_mode">Offline</string>
+    <string name="mobile_settings_background_play_summary">The sound keeps playing when you leave FHTube or lock the screen. Swiping FHTube away from recent apps stops it. Off, the video pauses instead (FHTune songs still play)</string>    <string name="mobile_offline_mode">Offline</string>
     <string name="mobile_history_search_hint">Search history</string>
     <string name="mobile_history_search_empty">Nothing in your history matches “%1$s”</string>
     <string name="mobile_settings_shorts_side_place">Side buttons</string>
@@ -1094,9 +1093,7 @@
     <string name="mobile_settings_shorts_side_left">Left (left-handed)</string>
     <string name="mobile_settings_shorts_side_gap">Space between buttons</string>
     <string name="mobile_settings_player_menu">Player menu</string>
-    <string name="mobile_settings_player_menu_summary">Which rows the gear menu shows, for videos and Shorts</string>
-    <string name="mobile_settings_player_menu_note">Turn off what you don\'t use in the gear menu. More always stays, and a row only shows where it applies.</string>
-    <string name="mobile_feed_new_uploads">New videos: %d</string>
+    <string name="mobile_settings_player_menu_summary">Which rows are in the gear menu, under More or hidden, for videos and Shorts</string>    <string name="mobile_settings_player_menu_note">Pick where each row goes: the gear menu itself, its More section, or hidden. A row only shows where it applies.</string>    <string name="mobile_feed_new_uploads">New videos: %d</string>
     <string name="mobile_settings_romanized_lyrics">Romanized lyrics</string>
     <string name="mobile_settings_romanized_lyrics_summary">Under each line of Tamil, Hindi, Korean and other scripts, the same words in English letters</string>
     <string name="mobile_settings_info_place">Drag the info to its place on the screen</string>
@@ -1115,8 +1112,7 @@
 
     <!-- issue #740 -->
     <string name="mobile_settings_renderer">Video renderer</string>
-    <string name="mobile_settings_renderer_auto_desc">The best pick for each video: SurfaceView for HDR and high frame rates, TextureView for the rest</string>
-    <string name="mobile_settings_renderer_texture_desc">Always TextureView. Smoothest with the player\'s animations and glass; HDR videos lose their HDR look</string>
+    <string name="mobile_settings_renderer_auto_desc">The best pick for each video: SurfaceView for HDR, 4K and high frame rates, TextureView for the rest</string>    <string name="mobile_settings_renderer_texture_desc">Always TextureView. Smoothest with the player\'s animations and glass; HDR videos lose their HDR look</string>
     <string name="mobile_settings_renderer_surface_desc">Always SurfaceView. Lighter on the phone and keeps HDR; Shorts and the mini player still use TextureView</string>
     <string name="mobile_settings_solid">Disable transparency</string>
     <string name="mobile_settings_solid_summary">Bars, buttons, menus and sheets in solid colours, nothing showing through. Works with OG Mode or without it</string>
@@ -1127,4 +1123,13 @@
     <string name="mobile_settings_links_some">On for %1$d of %2$d addresses. Tap to add the rest</string>
     <string name="mobile_settings_links_off">Off. Tap, then add every address. If the YouTube app still opens them, turn off its supported links too</string>
     <string name="mobile_settings_links_choose">Choose in Android settings whether YouTube links from other apps open here</string>
+    <string name="mobile_settings_caption_lines">Caption lines</string>
+    <string name="mobile_settings_caption_lines_auto">As the video has them. A number: lines add up to it, then start again</string>
+    <string name="mobile_settings_caption_always">Always show captions in my language</string>
+    <string name="mobile_settings_caption_always_summary">Pick a caption language first. Captions start by themselves, and a video without that language has its own captions translated by Google. Videos with no captions stay without</string>
+    <string name="mobile_settings_caption_cycle">Second language for the CC button</string>
+    <string name="discord_signed_out_by">Discord ended this login. Sign in again</string>
+    <string name="mobile_settings_pin_chips">Pin Up next filters</string>
+    <string name="mobile_settings_pin_chips_summary">The filters over Up next stay right under the player while you scroll</string>
+    <string name="mobile_settings_player_menu_main">Main menu</string>
 </resources>

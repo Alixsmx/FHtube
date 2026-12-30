@@ -158,7 +158,7 @@ public class NewUploadsWorker extends Worker {
     @Override
     public Result doWork() {
         Context context = getApplicationContext();
-        if (!isEnabled(context)) {
+        if (!isEnabled(context) || com.newtube.mobile.Profiles.hidesBackgroundWork()) {
             return Result.success();
         }
         try {

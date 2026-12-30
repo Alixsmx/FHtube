@@ -570,6 +570,11 @@ public class YouTubeMediaItemService implements MediaItemService {
     }
 
     @Override
+    public Observable<MediaItemMetadata> getWatchPageObserve(String videoId, String playlistId, int playlistIndex, String playlistParams) {
+        return RxHelper.fromCallable(() -> getWatchNextService().getWatchPage(videoId, playlistId, playlistIndex, playlistParams));
+    }
+
+    @Override
     public void updateHistoryPosition(MediaItem item, float positionSec) {
         checkSigned();
 
@@ -588,6 +593,17 @@ public class YouTubeMediaItemService implements MediaItemService {
 
         if (formatInfo == null) {
             Log.e(TAG, "Can't update history for video id %s. formatInfo == null", videoId);
+            return;
+        }
+
+        if (com.liskovsoft.youtubeapi.app.ProfileScope.sOwnFeed) {
+            // MEETUBE(profiles): counted for this profile's visitor, never for the account it shares. An answer
+            // that came with the account carries the account's tracking, so it isn't counted at all.
+            if (!formatInfo.isAuth() && !AccountWrites.blocked("history-position")) {
+                getTrackingService().updateWatchTime(
+                        formatInfo.getVideoId(), positionSec, Helpers.parseFloat(formatInfo.getLengthSeconds()), formatInfo.getEventId(),
+                        formatInfo.getVisitorMonitoringData(), formatInfo.getOfParam());
+            }
             return;
         }
 
@@ -707,6 +723,14 @@ public class YouTubeMediaItemService implements MediaItemService {
         checkSigned();
 
         getActionsService().subscribe(channelId, params);
+        tellSubscribed(channelId, true);
+    }
+
+    private static void tellSubscribed(String channelId, boolean on) {
+        java.util.function.BiConsumer<String, Boolean> watcher = com.liskovsoft.youtubeapi.channelgroups.PhoneSubs.accountWatcher;
+        if (watcher != null && channelId != null) {
+            watcher.accept(channelId, on);
+        }
     }
 
     @Override
@@ -719,6 +743,7 @@ public class YouTubeMediaItemService implements MediaItemService {
         checkSigned();
 
         getActionsService().unsubscribe(channelId);
+        tellSubscribed(channelId, false);
     }
 
     @Override

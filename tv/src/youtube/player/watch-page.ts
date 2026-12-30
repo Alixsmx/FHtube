@@ -45,6 +45,7 @@ import { liveShare, LiveSpan, liveTime } from './live-engine.js';
 import { BarMarks } from './bar-marks.js';
 import { CommentsView } from './comments-view.js';
 import { SeekPreview } from './seek-preview.js';
+import { timestampIn } from './timestamps.js';
 
 /** Focus resting this long on a video prefetches it (as on the browse screens); on the channel button or Comments
  * after CHANNEL_REST_MS, since the channel page takes ~0.9 s to load and Comments fetch their first part */
@@ -61,6 +62,8 @@ var END_ROOM = 88;
 export interface WatchActions {
     toggle(): void;
     jump(seconds: number): void;
+    /** Plays from t (s): a time picked in the description */
+    playFrom(t: number): void;
     previous(): void;
     next(): void;
     /** The video Next plays (the queue's next, else YouTube's; null: none) */
@@ -81,6 +84,10 @@ export interface WatchActions {
     chat(): void;
     /** Whether the chat is on (null: no live chat here, its button away) */
     chatState(): boolean | null;
+    /** Yandex's voice-over on or off (its button beside the subtitles'), and whether it is on (null: not offered for
+     * this video, its button away) */
+    voice(): void;
+    voiceState(): boolean | null;
     /** Sets the player's volume (0-100, with sound) */
     volume(level: number): void;
     /** The sound's settings for the video playing (the Sound panel's lines) */
@@ -161,6 +168,7 @@ export class WatchPage {
     private subscribeButton: HTMLElement;
     private playButton: HTMLElement;
     private subtitlesButton: HTMLElement;
+    private voiceButton: HTMLElement;
     private likeButton: HTMLElement;
     private dislikeButton: HTMLElement;
     /** The counts in a small note under the like and dislike buttons (each kept inside its button: an icon drawn anew
@@ -234,6 +242,7 @@ export class WatchPage {
     /** YouTube's "Includes paid promotion" and its AI label under the title (hidden: none) */
     private paid: HTMLElement;
     private ai: HTMLElement;
+    private voice: HTMLElement;
 
     /** before: its place in parent (else last) */
     constructor(parent: HTMLElement, private video: HTMLVideoElement, private actions: WatchActions, before?: Node) {
@@ -250,6 +259,7 @@ export class WatchPage {
         top.appendChild(this.meta);
         this.paid = top.appendChild(noticeChip('paid')) as HTMLElement;
         this.ai = top.appendChild(noticeChip('info')) as HTMLElement;
+        this.voice = top.appendChild(noticeChip('translate')) as HTMLElement;
         this.body.appendChild(top);
         var controls = h('div', 'by-watch-controls');
         var times = h('div', 'by-watch-times');
@@ -286,6 +296,7 @@ export class WatchPage {
         this.subscribeButton = h('div', 'by-watch-button by-watch-pill');
         this.playButton = icon('play', 'by-watch-button by-watch-play');
         this.subtitlesButton = icon('subtitles', 'by-watch-button by-watch-icon');
+        this.voiceButton = icon('translate', 'by-watch-button by-watch-icon');
         this.likeButton = icon('like', 'by-watch-button by-watch-icon');
         this.dislikeButton = icon('dislike', 'by-watch-button by-watch-icon');
         this.saveButton = icon('save', 'by-watch-button by-watch-icon');
@@ -301,14 +312,20 @@ export class WatchPage {
         var kept = function (id: string, usable?: () => boolean): () => boolean {
             return function () { return prefs().watchButtons.indexOf(id) >= 0 && (!usable || usable()); };
         };
+        /** el with its name under it while it has the focus, as in YouTube's app */
+        var named = function (el: HTMLElement, name: string): HTMLElement {
+            el.className += ' by-watch-named';
+            el.setAttribute('data-name', name);
+            return el;
+        };
         this.channelAt = this.buttons.count;
         add(left, channelButton, function () { self.actions.channel((self.info as WatchInfo).channelPage as Page); }, kept('channel', has('channelPage')));
         add(left, h('div', 'by-watch-button by-watch-pill', tr('Description')), function () { self.descriptionPanel(); }, kept('description'));
         add(left, this.subscribeButton, function () { self.subscribe(); }, kept('subscribe', has('subscribe')));
-        add(center, icon('previous', 'by-watch-button by-watch-icon'), function () { self.actions.previous(); }, kept('previous'));
+        add(center, named(icon('previous', 'by-watch-button by-watch-icon'), tr('Previous')), function () { self.actions.previous(); }, kept('previous'));
         this.playAt = this.buttons.count;
         add(center, this.playButton, function () { self.actions.toggle(); });
-        add(center, icon('next', 'by-watch-button by-watch-icon'), function () { self.actions.next(); },
+        add(center, named(icon('next', 'by-watch-button by-watch-icon'), tr('Next')), function () { self.actions.next(); },
             kept('next', function () { return !!self.actions.nextVideo(); }));
         add(center, icon('playlist', 'by-watch-button by-watch-icon'), function () { self.actions.playlist(); }, function () {
             return !!self.playlist && prefs().listDown === 'button';
@@ -363,6 +380,9 @@ export class WatchPage {
         add(group, this.saveButton, function () { self.savePanel(); }, kept('save', function () { return !!self.info; }));
         add(group, this.chatButton, function () { self.actions.chat(); self.drawChat(); },
             kept('chat', function () { return !!(self.info && self.info.chat); }));
+        // (Yandex's voice-over: where Settings has it, for a video it is made for)
+        add(group, this.voiceButton, function () { self.actions.voice(); self.drawVoice(); },
+            kept('voice', function () { return self.actions.voiceState() !== null; }));
         // Last in the group, as on YouTube
         add(group, this.subtitlesButton, function () { self.actions.subtitles(); }, kept('subtitles'));
         right.appendChild(group);
@@ -507,6 +527,11 @@ export class WatchPage {
         setNotice(this.paid, text);
     }
 
+    /** How the voice-over goes ('' none) */
+    setVoice(text: string): void {
+        setNotice(this.voice, text);
+    }
+
     /** The video's title (DeArrow's where it has one) */
     setTitle(title: string): void {
         setText(this.title, dearrowTitle(this.id, title));
@@ -569,6 +594,7 @@ export class WatchPage {
         this.drawRows();
         this.drawButtons();
         this.drawChat();
+        this.drawVoice();
         this.drawAccount();
     }
 
@@ -654,7 +680,8 @@ export class WatchPage {
         var list = this.playlist;
         var id = this.id;
         this.listAt = -1;
-        if (!list || prefs().listDown !== 'row' || !list.videos.length) {
+        // (a song's own mix: only once its songs came, none for one YouTube has no mix of)
+        if (!list || prefs().listDown !== 'row' || list.videos.length < (list.unnumbered ? 2 : 1)) {
             return null;
         }
         var t = this.related();
@@ -670,7 +697,8 @@ export class WatchPage {
             return null;
         }
         this.listAt = at;
-        return new TileRow({ title: list.title + KEYS_GAP + placeIn(list, id), shape: t.tile, layout: copied(t.layout, { head: LIST_HEAD }), extraHeight: LIST_HEAD,
+        var place = placeIn(list, id);
+        return new TileRow({ title: list.title + (place && KEYS_GAP + place), shape: t.tile, layout: copied(t.layout, { head: LIST_HEAD }), extraHeight: LIST_HEAD,
             items: items, noWrap: true, lazy: true, px: t.size.px });
     }
 
@@ -685,14 +713,14 @@ export class WatchPage {
             items: this.tiles.items(shorts), noWrap: true, lazy: true, kind: 'short' });
     }
 
-    /** The video YouTube would play next: its related tile, else the first related (null: unknown) */
+    /** The video that plays next: the first related tile shown (YouTube's next: api/watch.ts), so what Settings › Filters
+     * hides there does not play either while others show (null: unknown) */
     upcoming(): Video | null {
         var info = this.info;
         if (!info) {
             return null;
         }
-        var related = info.related.filter(function (v) { return v.id === info!.next; })[0] || info.related[0];
-        return related || (info.next ? videoOf(info.next) : null);
+        return filterVideos('related', info.related)[0] || info.related[0] || (info.next ? videoOf(info.next) : null);
     }
 
     /** The player's volume (0-100) and whether it is muted: on the speaker and the slider */
@@ -763,6 +791,11 @@ export class WatchPage {
         toggleClass(this.subtitlesButton, 'by-watch-button--on', on);
     }
 
+    /** Marks Yandex's voice-over button on or off, as it is now */
+    drawVoice(): void {
+        toggleClass(this.voiceButton, 'by-watch-button--on', this.actions.voiceState() === true);
+    }
+
     /** Marks the chat (danmaku) button on or off, as the player's chat is now */
     drawChat(): void {
         toggleClass(this.chatButton, 'by-watch-button--on', prefs().liveChat);
@@ -796,6 +829,7 @@ export class WatchPage {
         this.drawAccount();
         this.drawMeta();
         this.drawChat();
+        this.drawVoice();
         this.drawButtons();
         this.askDislikes();
         this.arm();
@@ -1026,7 +1060,7 @@ export class WatchPage {
         }
     }
 
-    /** Into the rows: the playlist's at the video playing, else the first related video */
+    /** Into the rows: the playlist's at the video playing, else the first related video (the next one) */
     private enterRelated(): void {
         this.zone = 'related';
         this.stack.focusRow(0);
@@ -1174,12 +1208,43 @@ export class WatchPage {
         if (this.channel) {
             lines.push({ label: this.channel, under: info ? info.subscribers : '' });
         }
-        lines = lines.concat(paragraphs(info && info.description || this.description));
+        lines = lines.concat(this.timedLines(info && info.description || this.description));
         (info ? info.notes : []).forEach(function (note) {
             lines.push({ label: note.title, under: note.under, heading: true });
             lines = lines.concat(paragraphs(note.text));
         });
         return lines;
+    }
+
+    /** The description's text by paragraph, but each line of it with a time of the video ("12:34 Topic": timestamps.ts)
+     * a choice of its own: OK closes the page and plays from there. A live stream's times are none of its window's:
+     * its text as it is */
+    private timedLines(text: string): PanelLine[] {
+        if (this.actions.live()) {
+            return paragraphs(text);
+        }
+        var self = this;
+        var length = this.actions.length();
+        var lines: PanelLine[] = [];
+        var read: string[] = [];
+        text.split(/\r?\n/).forEach(function (line) {
+            var t = timestampIn(line);
+            if (t < 0 || length && t >= length) {
+                read.push(line);
+                return;
+            }
+            lines = lines.concat(paragraphs(read.join('\n')));
+            read = [];
+            lines.push({
+                label: line.trim(),
+                action: function () {
+                    // (the page first, the panel with it: the jump then shows on the player's bar, as a chapter's)
+                    self.hide();
+                    self.actions.playFrom(t);
+                }
+            });
+        });
+        return lines.concat(paragraphs(read.join('\n')));
     }
 
     /** Opens the comments over the video (the watch page's own content hidden, as YouTube's), with the first part if
